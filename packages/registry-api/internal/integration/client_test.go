@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-// Users and clients of dev/keycloak/realm-agents.json.
+// Users and clients of packages/iam-keycloak/realm-agents.json.
 const (
 	publisherClient = "agent-publisher"
 	publisherSecret = "agent-publisher-dev-secret"
