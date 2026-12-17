@@ -6,8 +6,8 @@
   "roles": {
     "realm": [
       {
-        "name": "agent-editor",
-        "description": "An example of a role an agent may be reserved for; it gives no right in the agent registry"
+        "name": "beta-tester-example-audience",
+        "description": "Example of a role naming an audience: an agent reserved for it is seen only by its holders; it gives no right in the agent registry"
       },
       {
         "name": "resource-editor",
@@ -106,7 +106,7 @@
         "/human-resources"
       ],
       "realmRoles": [
-        "agent-editor"
+        "beta-tester-example-audience"
       ]
     },
     {
@@ -127,7 +127,7 @@
         "/sales"
       ],
       "realmRoles": [
-        "agent-editor"
+        "beta-tester-example-audience"
       ]
     },
     {

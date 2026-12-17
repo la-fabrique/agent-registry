@@ -96,8 +96,8 @@ curl -s localhost:8180/realms/agents/protocol/openid-connect/token -d grant_type
 | Caller | Group | Role | In the registry |
 |---|---|---|---|
 | `marie` | `human-resources` | none | reads the agents for everyone or for `human-resources` |
-| `paul` | `human-resources` | `agent-editor` | as Marie, plus the agents reserved for `agent-editor` |
-| `julie` | `sales` | `agent-editor` | the agents for everyone or `sales`, plus those reserved for `agent-editor` |
+| `paul` | `human-resources` | `beta-tester-example-audience` | as Marie, plus the agents reserved for `beta-tester-example-audience` |
+| `julie` | `sales` | `beta-tester-example-audience` | the agents for everyone or `sales`, plus those reserved for `beta-tester-example-audience` |
 | `jean` | `it` | `resource-admin` | sees, applies and deletes everything, secrets included |
 | client `agent-deployer` | | `resource-editor` | sees, applies and deletes everything, secrets excepted |
 

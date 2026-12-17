@@ -97,7 +97,7 @@ func TestListFilters(t *testing.T) {
 			}
 		})
 		t.Run(kind+": a person's groups and roles are the filter's arguments", func(t *testing.T) {
-			session := &Session{Groups: []string{"hr"}, Roles: []string{"agent-editor"}}
+			session := &Session{Groups: []string{"hr"}, Roles: []string{"beta-tester-example-audience"}}
 			where, args, err := filters[kind](as(session), types.AuthorizeInput{Verb: "list", Kind: kind})
 			if where == "" || len(args) != 2 || err != nil {
 				t.Fatalf("not filtered: %q %v %v", where, args, err)
@@ -108,7 +108,7 @@ func TestListFilters(t *testing.T) {
 			if got, ok := args[0].([]string); !ok || len(got) != 1 || got[0] != "hr" {
 				t.Errorf("groups %v", args[0])
 			}
-			if got, ok := args[1].([]string); !ok || len(got) != 1 || got[0] != "agent-editor" {
+			if got, ok := args[1].([]string); !ok || len(got) != 1 || got[0] != "beta-tester-example-audience" {
 				t.Errorf("roles %v", args[1])
 			}
 		})

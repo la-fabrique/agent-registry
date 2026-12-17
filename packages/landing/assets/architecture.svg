@@ -79,8 +79,8 @@
     <text x="882" y="264" font-size="17" font-weight="700" fill="#ffffff">IT support</text>
     <text x="882" y="288" font-size="13" fill="#a9b6c2">for everyone</text>
     <rect x="862" y="328" width="286" height="84" rx="14" fill="#223040" stroke="#34475a" stroke-width="2"/>
-    <text x="882" y="364" font-size="17" font-weight="700" fill="#ffffff">Builder assistant</text>
-    <text x="882" y="388" font-size="13" fill="#a9b6c2">for the role agent-editor</text>
+    <text x="882" y="364" font-size="17" font-weight="700" fill="#ffffff">Leave v2</text>
+    <text x="882" y="388" font-size="13" fill="#a9b6c2">for the role beta-tester</text>
     <text x="1005" y="462" text-anchor="middle" font-size="13" fill="#a9b6c2">The registry keeps their address.</text>
     <text x="1005" y="484" text-anchor="middle" font-size="13" fill="#a9b6c2">It never calls them.</text>
 

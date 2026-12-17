@@ -35,11 +35,11 @@ func TestCheckGroups(t *testing.T) {
 }
 
 func TestCheckGroupsStoresRolesWithoutBlanks(t *testing.T) {
-	agent := &v1alpha1.Agent{Metadata: v1alpha1.ObjectMeta{Name: "assistant", Annotations: map[string]string{RolesAnnotation: " agent-editor , "}}}
+	agent := &v1alpha1.Agent{Metadata: v1alpha1.ObjectMeta{Name: "assistant", Annotations: map[string]string{RolesAnnotation: " beta-tester-example-audience , "}}}
 	if err := CheckGroups(context.Background(), agent); err != nil {
 		t.Fatal(err)
 	}
-	if got := agent.Metadata.Annotations[RolesAnnotation]; got != "agent-editor" {
+	if got := agent.Metadata.Annotations[RolesAnnotation]; got != "beta-tester-example-audience" {
 		t.Errorf("stored %q", got)
 	}
 }

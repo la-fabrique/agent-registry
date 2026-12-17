@@ -31,20 +31,20 @@ func TestAnAgentIsListedOnlyToTheGroupsAndRolesItIsMeantFor(t *testing.T) {
 	deployer := deployer(t)
 	forHR := unique("leave")
 	forEveryone := unique("welcome")
-	forEditors := unique("builder")
+	forBetaTesters := unique("leave-v2")
 	deployer.mustApply(agentDocument(forHR, map[string]string{"groups": "human-resources"}))
 	deployer.mustApply(agentDocument(forEveryone, nil))
-	deployer.mustApply(agentDocument(forEditors, map[string]string{"roles": "agent-editor"}))
+	deployer.mustApply(agentDocument(forBetaTesters, map[string]string{"roles": "beta-tester-example-audience"}))
 
 	cases := []struct {
 		who          string
 		sees, misses []string
 	}{
-		{"marie", []string{forHR, forEveryone}, []string{forEditors}},
-		{"julie", []string{forEveryone, forEditors}, []string{forHR}},
-		{"paul", []string{forHR, forEveryone, forEditors}, nil},
+		{"marie", []string{forHR, forEveryone}, []string{forBetaTesters}},
+		{"julie", []string{forEveryone, forBetaTesters}, []string{forHR}},
+		{"paul", []string{forHR, forEveryone, forBetaTesters}, nil},
 		// A resource admin is also a resource editor: the groups and roles hide nothing from Jean.
-		{"jean", []string{forHR, forEveryone, forEditors}, nil},
+		{"jean", []string{forHR, forEveryone, forBetaTesters}, nil},
 	}
 	for _, c := range cases {
 		t.Run(c.who, func(t *testing.T) {
@@ -71,7 +71,7 @@ func TestAnAgentIsListedOnlyToTheGroupsAndRolesItIsMeantFor(t *testing.T) {
 	}
 	t.Run("a deployer sees every agent", func(t *testing.T) {
 		listed := deployer.names("/v0/agents")
-		for _, name := range []string{forHR, forEveryone, forEditors} {
+		for _, name := range []string{forHR, forEveryone, forBetaTesters} {
 			if !slices.Contains(listed, name) {
 				t.Errorf("the deployer does not list %s", name)
 			}
