@@ -1,7 +1,7 @@
 # Development
 
 The agent registry is [agentregistry](https://github.com/agentregistry-dev/agentregistry) embedded as a Go library and
-started with the extensions the platform needs: Keycloak authentication, visibility by group and role, the
+started with the extensions the platform needs: OpenID Connect authentication, visibility by group and role, the
 `CompanyTool` kind, the `External` runtime and the checks of the annotations the chat reads. Architecture:
 `design/architecture/` ([model](../design/architecture/workspace.html), [decisions](../design/architecture/decisions/)).
 
@@ -10,7 +10,7 @@ started with the extensions the platform needs: Keycloak authentication, visibil
 | Package | Content |
 |---|---|
 | `packages/registry-api` | the registry (Go module, archetype `go-service`): `cmd/registry-api` and `internal/`, detailed below |
-| `packages/iam-keycloak` | development Keycloak image and realm `agents`, standing in for the company's Keycloak |
+| `packages/iam-keycloak` | development Keycloak image and realm `agents`, standing in for the company's identity provider |
 | `packages/landing` | public website (static HTML, published on GitHub Pages by `.github/workflows/landing.yml`) |
 
 In `packages/registry-api`:
@@ -18,7 +18,7 @@ In `packages/registry-api`:
 | Path | Content |
 |---|---|
 | `cmd/registry-api/main.go` | starts agentregistry with our extensions (`registry.App`, `types.AppOptions`); `registry-api healthcheck <host:port>` is the container healthcheck (the image has no shell) |
-| `internal/access` | Keycloak authentication, per-kind authorizers, list filters by group and role, normalisation of the `groups` and `roles` annotations |
+| `internal/access` | OpenID Connect authentication, per-kind authorizers, list filters by group and role, normalisation of the `groups` and `roles` annotations |
 | `internal/agentauth` | checks `la-fabrique.github.io/auth` and `audience`; refuses the former `ai-build.dev/` prefix |
 | `internal/opening` | checks `la-fabrique.github.io/opening-message` |
 | `internal/companytool` | the `CompanyTool` kind, its table `fabrique.company_tools` (migrations embedded) and its routes |
@@ -52,11 +52,30 @@ Keycloak at the address the registry knows. `go test -tags=integration ./interna
 
 | Variable | Read by | Meaning |
 |---|---|---|
-| `AGENT_REGISTRY_OIDC_ISSUER` | our package, required | Keycloak realm whose tokens the registry accepts; keys read at `<issuer>/protocol/openid-connect/certs` |
+| `AGENT_REGISTRY_OIDC_ISSUER` | our package, required | issuer of the OpenID Connect identity provider whose tokens the registry accepts, written exactly as the provider names itself |
 | `AGENT_REGISTRY_OIDC_AUDIENCE` | our package | audience a token must carry, `agent-registry` by default |
+| `AGENT_REGISTRY_OIDC_GROUPS_CLAIM` | our package | claim that lists the caller's groups, `groups` by default |
+| `AGENT_REGISTRY_OIDC_ROLES_CLAIM` | our package | claim that lists the caller's roles, `roles` by default |
 | `AGENT_REGISTRY_DATABASE_URL` | agentregistry and our package | PostgreSQL database; agentregistry migrates its tables, then ours (schema `fabrique`) |
 | `AGENT_REGISTRY_SERVER_ADDRESS` | agentregistry | listen address, `:8080` in the `registry-api` Compose service |
 | other `AGENT_REGISTRY_*` | agentregistry | see its `internal/registry/config` |
+
+### Identity provider
+
+Any OpenID Connect (OAuth 2.0) identity provider works when it provides:
+
+- **discovery**: `<issuer>/.well-known/openid-configuration` gives `jwks_uri`, the address of the signing keys. The
+  registry reads it when the first token arrives, and asks again on the next call if the provider did not answer;
+- **signed tokens** (JWT) whose `iss` is the issuer and whose `aud` holds the audience, not expired;
+- **the groups claim**: the teams of the caller, a list of names;
+- **the roles claim**: what the caller may do, a list of names among those of the platform (`agent-publisher`,
+  `resource-admin`…). Without it nobody can write.
+
+A claim is named as it appears in the token, or by a path separated by dots when it is nested
+(`access.roles`); a token without the claim gives no group, or no role.
+
+The development stack sets `AGENT_REGISTRY_OIDC_ROLES_CLAIM=realm_access.roles` (`compose.dev.yml`): its provider
+nests the roles.
 
 ## Who sees what (development realm `agents`)
 
@@ -100,7 +119,7 @@ first; the answer is 200 even when the document is refused, see `results[].statu
 | Annotation | Checked when the agent is applied |
 |---|---|
 | `la-fabrique.github.io/groups` | comma-separated groups, blanks removed; naming none is refused |
-| `la-fabrique.github.io/roles` | comma-separated realm roles, blanks removed; naming none is refused |
+| `la-fabrique.github.io/roles` | comma-separated roles, blanks removed; naming none is refused |
 | `la-fabrique.github.io/auth` | `static` (token kept in the vault by whoever runs the agent) or `oidc` |
 | `la-fabrique.github.io/audience` | required with `auth: oidc`, refused otherwise |
 | `la-fabrique.github.io/opening-message` | the message the chat sends to open a conversation; empty is refused |

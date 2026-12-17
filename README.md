@@ -1,7 +1,7 @@
 # Agent Registry
 
 The catalog that says which AI agents your company has, where they answer and who may see them. Self-hosted,
-open-source, behind your own OAuth 2.0 server.
+open-source, behind your own OpenID Connect identity provider.
 
 - **Agents.** Whoever runs an agent declares it once, with the address it answers at. Each person sees only the
   agents meant for their teams and roles.

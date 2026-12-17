@@ -10,11 +10,11 @@ import (
 	"github.com/la-fabrique/agent-registry/packages/registry-api/internal/agentauth"
 )
 
-// GroupsAnnotation names the Keycloak groups an agent is meant for, separated by commas; without it, the agent is
+// GroupsAnnotation names the groups an agent is meant for, separated by commas; without it, the agent is
 // meant for everyone.
 const GroupsAnnotation = agentauth.Prefix + "groups"
 
-// RolesAnnotation names the Keycloak realm roles an agent is reserved for, separated by commas: only a holder of one
+// RolesAnnotation names the roles an agent is reserved for, separated by commas: only a holder of one
 // of them sees the agent, whatever its groups. Without it, the groups alone decide.
 const RolesAnnotation = agentauth.Prefix + "roles"
 

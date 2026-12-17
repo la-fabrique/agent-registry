@@ -1,9 +1,9 @@
 {
   "name": "agent-registry",
   "private": true,
-  "description": "Agent Registry: the catalog that says which AI agents a company has, where they answer and who may see them. Built on agentregistry, behind an OAuth 2.0 server.",
+  "description": "Agent Registry: the catalog that says which AI agents a company has, where they answer and who may see them. Built on agentregistry, behind an OpenID Connect identity provider.",
   "license": "Apache-2.0",
-  "keywords": ["ai-agents", "agent-registry", "agentregistry", "ag-ui", "keycloak", "sovereign-ai", "self-hosted", "enterprise-ai"],
+  "keywords": ["ai-agents", "agent-registry", "agentregistry", "ag-ui", "openid-connect", "sovereign-ai", "self-hosted", "enterprise-ai"],
   "scripts": {
     "stack:up": "docker compose -f compose.yml -f compose.dev.yml up -d --build --wait registry-api && echo 'Registry: http://localhost:12122, Keycloak: http://localhost:8180'",
     "stack:down": "docker compose -f compose.yml -f compose.dev.yml -f compose.test.yml down --remove-orphans",

@@ -1,10 +1,12 @@
-# Stands in for the company's systems: PostgreSQL and Keycloak, both in memory, every start begins empty.
+# Stands in for the company's systems: PostgreSQL and its identity provider (Keycloak here), both in memory, every start begins empty.
 services:
   # API on http://localhost:12122 (AGENT_REGISTRY_PORT moves the host port).
   registry-api:
     environment:
       AGENT_REGISTRY_DATABASE_URL: postgres://agentregistry:agentregistry@postgres:5432/agentregistry?sslmode=disable
       AGENT_REGISTRY_OIDC_ISSUER: http://keycloak:8180/realms/agents
+      # Keycloak nests the realm roles; the groups are in the claim the registry reads by default.
+      AGENT_REGISTRY_OIDC_ROLES_CLAIM: realm_access.roles
     ports:
       - "127.0.0.1:${AGENT_REGISTRY_PORT:-12122}:8080"
     depends_on:
