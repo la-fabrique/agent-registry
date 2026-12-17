@@ -1,0 +1,25 @@
+# Agent Registry
+
+> The catalog that says which AI agents a company has, where they answer and who may see them, and which tools the IT prepared for agents. Agent Registry is open source (Apache-2.0) and self-hosted: agentregistry embedded in a Go build, one HTTP API, behind an OAuth 2.0 server. It runs no agent. Status: in development, not production-ready yet.
+
+Two resources. An `Agent`: any agent that speaks AG-UI, declared by whoever runs it, with its title, its description and the address it answers at; a client reads them and calls the agent directly. A `CompanyTool`: a tool an agent may be built with (an MCP server, an API, a command-line program), declared by the IT; a tool nobody prepared yet can be requested.
+
+Access: every call carries a token of the OAuth 2.0 server (Keycloak is the one tested). An agent names the groups or the roles it is for; anyone else does not see it (left out of lists, 404 on a direct read). The role `agent-publisher` declares the agents; the role `resource-admin` declares the company tools and nothing else. A wrong declaration is refused when it is applied.
+
+Works alone, with any client that holds a token, and well with two other open-source projects of La Fabrique. Callers: [Agent Chat](https://la-fabrique.github.io/agent-chat/) reads the agents offered to each person; the agent deployers declare the agents; [Agent Factory](https://la-fabrique.github.io/agent-factory/) reads the company tools and requests the missing ones; the IT declares the company tools.
+
+Limits: it runs no agent and is not a gateway; it does not know whether an agent is up; addresses are plain http for now; an API only, no web interface.
+
+Quickstart: `docker run -p 8080:8080 -e AGENT_REGISTRY_DATABASE_URL=postgres://… -e AGENT_REGISTRY_OIDC_ISSUER=https://… ghcr.io/la-fabrique/agent-registry/registry-api:main`. It needs a PostgreSQL database and the issuer of the OAuth 2.0 server.
+
+## Docs
+
+- [Architecture overview](https://github.com/la-fabrique/agent-registry/blob/main/design/architecture/README.md): principles, out of scope, open points, glossary
+- [Architecture decisions](https://github.com/la-fabrique/agent-registry/tree/main/design/architecture/decisions)
+- [Developer guide](https://github.com/la-fabrique/agent-registry/blob/main/docs/development.md): layout, commands, configuration, access rules, resources
+
+## Optional
+
+- [agentregistry](https://la-fabrique.github.io/agent-registry/): the registry it is built on
+- [Issues](https://github.com/la-fabrique/agent-registry/issues)
+- [License](https://github.com/la-fabrique/agent-registry/blob/main/LICENSE): Apache License 2.0

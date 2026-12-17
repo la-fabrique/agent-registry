@@ -1,0 +1,27 @@
+# The agent registry alone: the company's PostgreSQL and Keycloak are reached at the addresses given in the
+# environment. compose.dev.yml stands them in and wires them; compose.test.yml adds the integration tests.
+name: agent-registry
+
+services:
+  # The company's catalog of agents and company tools: it runs none of the agents.
+  registry-api:
+    build: packages/registry-api
+    image: ghcr.io/la-fabrique/agent-registry/registry-api:dev
+    environment:
+      - AGENT_REGISTRY_DATABASE_URL
+      - AGENT_REGISTRY_SERVER_ADDRESS=:8080
+      # Every call carries a Keycloak token of this realm for the agent-registry audience (AGENT_REGISTRY_OIDC_AUDIENCE,
+      # agent-registry by default): a person sees only the agents meant for their groups and roles; only the
+      # agent-publisher role changes the registry, apart from the company tools a resource-admin prepares.
+      - AGENT_REGISTRY_OIDC_ISSUER
+      - AGENT_REGISTRY_OIDC_AUDIENCE
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "/registry-api", "healthcheck", "localhost:8080"]
+      start_period: 30s
+      start_interval: 2s
+      interval: 60s
+      timeout: 2s
+      retries: 3

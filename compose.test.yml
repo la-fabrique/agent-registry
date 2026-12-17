@@ -1,0 +1,24 @@
+# The integration tests, run inside the Compose network: they reach Keycloak at the same address as the registry, so
+# the tokens they get carry the issuer the registry expects.
+services:
+  integration-tests:
+    image: golang:1.27.4-alpine
+    profiles: [test]
+    working_dir: /src/packages/registry-api
+    command: ["go", "test", "-tags=integration", "-count=1", "./internal/integration/..."]
+    environment:
+      AGENT_REGISTRY_URL: http://registry-api:8080
+      KEYCLOAK_TOKEN_URL: http://keycloak:8180/realms/agents/protocol/openid-connect/token
+      CGO_ENABLED: "0"
+      GOFLAGS: -mod=readonly
+    volumes:
+      - .:/src:ro
+      - go-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+    depends_on:
+      registry-api:
+        condition: service_healthy
+
+volumes:
+  go-cache:
+  go-build-cache:

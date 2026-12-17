@@ -1,0 +1,269 @@
+{
+  "version": 1,
+  "name": "Agent Registry",
+  "description": "The company's catalog of agents and company tools, read by the chat and written by the factory, the deployers and the IT",
+  "model": {
+    "people": [
+      {
+        "id": "it",
+        "name": "IT",
+        "description": "Prepares the company tools: declares each one with its teams"
+      }
+    ],
+    "softwareSystems": [
+      {
+        "id": "agentRegistry",
+        "name": "Agent Registry",
+        "description": "Lists the company's agents and company tools, each agent to the teams and roles it is meant for",
+        "containers": [
+          {
+            "id": "registryApi",
+            "name": "Registry API",
+            "description": "agentregistry extended to check tokens, filter agents and keep company tools",
+            "technology": "Go, agentregistry",
+            "properties": [
+              {
+                "name": "code",
+                "value": "packages/registry-api"
+              },
+              {
+                "name": "image",
+                "value": "ghcr.io/la-fabrique/agent-registry/registry-api"
+              }
+            ]
+          },
+          {
+            "id": "registryDb",
+            "name": "Registry database",
+            "description": "Stores the agents, the deployments, the runtimes and the company tools",
+            "technology": "PostgreSQL",
+            "tags": [
+              "Database"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "keycloak",
+        "name": "Keycloak",
+        "description": "Identity server that authenticates people and services and issues their tokens",
+        "external": true,
+        "properties": [
+          {
+            "name": "code",
+            "value": "packages/iam-keycloak"
+          }
+        ]
+      },
+      {
+        "id": "agentChat",
+        "name": "Agent Chat",
+        "description": "Multi-agent chat where a signed-in person chats with the company's agents over AG-UI",
+        "external": true,
+        "url": "https://github.com/la-fabrique/agent-chat"
+      },
+      {
+        "id": "agentFactory",
+        "name": "Agent Factory",
+        "description": "Builds agents with their creators and has them published",
+        "external": true,
+        "url": "https://github.com/la-fabrique/agent-factory"
+      },
+      {
+        "id": "agentDeployer",
+        "name": "Agent deployer",
+        "description": "Runs the published agents on the company's runtime and declares where each one answers",
+        "external": true,
+        "url": "https://github.com/la-fabrique/agent-factory"
+      }
+    ],
+    "relationships": [
+      {
+        "from": "it",
+        "to": "registryApi",
+        "description": "Declares the company tools and their teams in",
+        "technology": "CompanyTool file, agentregistry API"
+      },
+      {
+        "from": "it",
+        "to": "keycloak",
+        "description": "Gets a token with the resource-admin role from",
+        "technology": "OIDC"
+      },
+      {
+        "from": "agentChat",
+        "to": "registryApi",
+        "description": "Reads the agents offered to the person from",
+        "technology": "HTTP/JSON, agentregistry API"
+      },
+      {
+        "from": "agentChat",
+        "to": "keycloak",
+        "description": "Exchanges the person's token for a registry token with",
+        "technology": "OAuth 2.0 token exchange"
+      },
+      {
+        "from": "agentFactory",
+        "to": "registryApi",
+        "description": "Reads company tools and agents, requests tools in",
+        "technology": "HTTP/JSON, agentregistry API"
+      },
+      {
+        "from": "agentFactory",
+        "to": "keycloak",
+        "description": "Gets a token with the agent-publisher role from",
+        "technology": "OAuth 2.0 client credentials"
+      },
+      {
+        "from": "agentDeployer",
+        "to": "registryApi",
+        "description": "Declares and withdraws the published agents in",
+        "technology": "HTTP/JSON, agentregistry API"
+      },
+      {
+        "from": "agentDeployer",
+        "to": "keycloak",
+        "description": "Gets a token with the agent-publisher role from",
+        "technology": "OAuth 2.0 client credentials"
+      },
+      {
+        "from": "registryApi",
+        "to": "registryDb",
+        "description": "Reads and writes agents and company tools in",
+        "technology": "SQL"
+      },
+      {
+        "from": "registryApi",
+        "to": "keycloak",
+        "description": "Checks callers' tokens, groups and roles against",
+        "technology": "OIDC, JWKS"
+      }
+    ]
+  },
+  "views": [
+    {
+      "type": "systemContext",
+      "key": "context",
+      "scope": "agentRegistry",
+      "title": "Agent Registry - context"
+    },
+    {
+      "type": "container",
+      "key": "containers",
+      "scope": "agentRegistry",
+      "title": "Agent Registry - containers"
+    },
+    {
+      "type": "dynamic",
+      "key": "prepareACompanyTool",
+      "scope": "agentRegistry",
+      "title": "Jean prepares \"Leave balances\" for the HR team",
+      "steps": [
+        {
+          "from": "it",
+          "to": "keycloak",
+          "description": "Signs in: token with resource-admin, audience agent-registry"
+        },
+        {
+          "from": "it",
+          "to": "registryApi",
+          "description": "Applies CompanyTool leave-balances for human-resources"
+        },
+        {
+          "from": "registryApi",
+          "to": "keycloak",
+          "description": "Checks the token and reads the role resource-admin"
+        },
+        {
+          "from": "registryApi",
+          "to": "registryDb",
+          "description": "Stores the company tool"
+        },
+        {
+          "from": "agentFactory",
+          "to": "registryApi",
+          "description": "Reads the company tools, keeps those of Paul's teams"
+        }
+      ]
+    },
+    {
+      "type": "dynamic",
+      "key": "requestATool",
+      "scope": "agentRegistry",
+      "title": "Paul's agent needs \"Payroll data\", which the IT prepares later",
+      "steps": [
+        {
+          "from": "agentFactory",
+          "to": "registryApi",
+          "description": "Applies CompanyTool payroll-data, no toolset, requested"
+        },
+        {
+          "from": "registryApi",
+          "to": "registryDb",
+          "description": "Stores the request"
+        },
+        {
+          "from": "agentFactory",
+          "to": "registryApi",
+          "description": "Reads, changes and writes back the request"
+        },
+        {
+          "from": "it",
+          "to": "registryApi",
+          "description": "Applies payroll-data with its toolset and its teams"
+        },
+        {
+          "from": "registryApi",
+          "to": "registryDb",
+          "description": "Replaces the request with the prepared tool"
+        }
+      ]
+    },
+    {
+      "type": "dynamic",
+      "key": "publishAnAgent",
+      "scope": "agentRegistry",
+      "title": "The leave agent is published for the HR team, Marie finds it",
+      "steps": [
+        {
+          "from": "agentDeployer",
+          "to": "registryApi",
+          "description": "Applies the Agent leave for human-resources"
+        },
+        {
+          "from": "agentDeployer",
+          "to": "registryApi",
+          "description": "Applies its Deployment, host leave, External runtime"
+        },
+        {
+          "from": "registryApi",
+          "to": "registryDb",
+          "description": "Stores the deployment, ready, with its AG-UI address"
+        },
+        {
+          "from": "agentChat",
+          "to": "keycloak",
+          "description": "Exchanges Marie's token for a registry token"
+        },
+        {
+          "from": "agentChat",
+          "to": "registryApi",
+          "description": "Lists the ready deployments"
+        },
+        {
+          "from": "registryApi",
+          "to": "registryDb",
+          "description": "Keeps the agents meant for Marie's groups and roles"
+        }
+      ]
+    }
+  ],
+  "styles": {
+    "elements": [
+      {
+        "tag": "Database",
+        "shape": "cylinder"
+      }
+    ]
+  }
+}

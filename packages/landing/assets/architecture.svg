@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="t d">
+  <title id="t">Agent Registry in its landscape</title>
+  <desc id="d">Inside your infrastructure, the agent registry keeps the agents, their addresses and the company tools in its PostgreSQL database and checks every caller's token against the keys of your OAuth 2.0 server. The IT applies company tools; Agent Factory reads them and writes the requested ones; the agent deployers apply each agent and its address; Agent Chat reads the agents offered to a person. Agents run elsewhere: the chat calls them directly over AG-UI, at the address read in the registry, which never calls them itself.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a242e"/><stop offset="1" stop-color="#2d3c4b"/>
+    </linearGradient>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#a9b6c2"/>
+    </marker>
+    <marker id="y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#f5c36e"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="700" rx="24" fill="url(#bg)"/>
+  <g font-family="Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+    <text x="600" y="50" text-anchor="middle" font-size="26" font-weight="700" fill="#ffffff">Callers ask the registry; the chat then calls the agent directly</text>
+
+    <!-- callers -->
+    <text x="30" y="112" font-size="14" font-weight="700" fill="#f5c36e" letter-spacing="1.5">CALLERS</text>
+    <rect x="30" y="128" width="270" height="84" rx="14" fill="#223040" stroke="#34475a" stroke-width="2"/>
+    <text x="50" y="158" font-size="17" font-weight="700" fill="#ffffff">The IT</text>
+    <text x="50" y="180" font-size="13" fill="#a9b6c2">applies company tools</text>
+    <text x="50" y="199" font-size="12" fill="#6fcec9">a person, role resource-admin</text>
+
+    <rect x="30" y="228" width="270" height="84" rx="14" fill="#223040" stroke="#34475a" stroke-width="2"/>
+    <text x="50" y="258" font-size="17" font-weight="700" fill="#ffffff">Agent Factory</text>
+    <text x="50" y="280" font-size="13" fill="#a9b6c2">reads tools, writes tool requests</text>
+    <text x="50" y="299" font-size="12" fill="#6fcec9">a service, role agent-publisher</text>
+
+    <rect x="30" y="328" width="270" height="84" rx="14" fill="#223040" stroke="#34475a" stroke-width="2"/>
+    <text x="50" y="358" font-size="17" font-weight="700" fill="#ffffff">Agent deployers</text>
+    <text x="50" y="380" font-size="13" fill="#a9b6c2">apply each agent and its address</text>
+    <text x="50" y="399" font-size="12" fill="#6fcec9">a service, role agent-publisher</text>
+
+    <rect x="30" y="428" width="270" height="84" rx="14" fill="#223040" stroke="#f5c36e" stroke-width="2"/>
+    <text x="50" y="458" font-size="17" font-weight="700" fill="#ffffff">Agent Chat</text>
+    <text x="50" y="480" font-size="13" fill="#a9b6c2">reads the agents offered to a person</text>
+    <text x="50" y="499" font-size="12" fill="#6fcec9">the person's token</text>
+
+    <!-- your infrastructure -->
+    <rect x="350" y="84" width="440" height="470" rx="20" fill="#6fcec9" fill-opacity="0.04" stroke="#6fcec9" stroke-opacity="0.7" stroke-width="2" stroke-dasharray="8 6"/>
+    <text x="372" y="112" font-size="14" font-weight="700" fill="#6fcec9" letter-spacing="1.5">YOUR INFRASTRUCTURE</text>
+
+    <rect x="410" y="196" width="320" height="160" rx="14" fill="#223040" stroke="#f5c36e" stroke-width="2"/>
+    <text x="570" y="236" text-anchor="middle" font-size="20" font-weight="700" fill="#ffffff">Agent Registry</text>
+    <text x="570" y="264" text-anchor="middle" font-size="13" fill="#a9b6c2">checks the token of every call</text>
+    <text x="570" y="286" text-anchor="middle" font-size="13" fill="#a9b6c2">lists agents by group and role</text>
+    <text x="570" y="308" text-anchor="middle" font-size="13" fill="#a9b6c2">checks what is applied</text>
+    <text x="570" y="336" text-anchor="middle" font-size="12" fill="#6fcec9">agentregistry in our Go build</text>
+
+    <rect x="410" y="436" width="140" height="92" rx="12" fill="#223040" stroke="#34475a" stroke-width="2"/>
+    <text x="480" y="474" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">PostgreSQL</text>
+    <text x="480" y="496" text-anchor="middle" font-size="12" fill="#a9b6c2">agents, addresses,</text>
+    <text x="480" y="512" text-anchor="middle" font-size="12" fill="#a9b6c2">company tools</text>
+
+    <rect x="590" y="436" width="140" height="92" rx="12" fill="#223040" stroke="#34475a" stroke-width="2"/>
+    <text x="660" y="474" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">OAuth 2.0 server</text>
+    <text x="660" y="496" text-anchor="middle" font-size="12" fill="#a9b6c2">users, groups,</text>
+    <text x="660" y="512" text-anchor="middle" font-size="12" fill="#a9b6c2">roles</text>
+
+    <line x1="480" y1="356" x2="480" y2="432" stroke="#a9b6c2" stroke-width="2" marker-end="url(#a)"/>
+    <line x1="660" y1="356" x2="660" y2="432" stroke="#a9b6c2" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#a)"/>
+    <text x="670" y="400" font-size="12" fill="#a9b6c2">token keys</text>
+
+    <!-- callers to registry -->
+    <line x1="300" y1="170" x2="406" y2="232" stroke="#a9b6c2" stroke-width="2" marker-end="url(#a)"/>
+    <line x1="300" y1="270" x2="406" y2="262" stroke="#a9b6c2" stroke-width="2" marker-end="url(#a)"/>
+    <line x1="300" y1="370" x2="406" y2="292" stroke="#a9b6c2" stroke-width="2" marker-end="url(#a)"/>
+    <line x1="300" y1="470" x2="406" y2="324" stroke="#f5c36e" stroke-width="2.5" marker-end="url(#y)"/>
+
+    <!-- agents, run elsewhere -->
+    <rect x="840" y="84" width="330" height="470" rx="20" fill="#f5c36e" fill-opacity="0.03" stroke="#f5c36e" stroke-opacity="0.6" stroke-width="2" stroke-dasharray="8 6"/>
+    <text x="862" y="112" font-size="14" font-weight="700" fill="#f5c36e" letter-spacing="1.5">AGENTS, RUN ELSEWHERE</text>
+    <rect x="862" y="128" width="286" height="84" rx="14" fill="#223040" stroke="#34475a" stroke-width="2"/>
+    <text x="882" y="164" font-size="17" font-weight="700" fill="#ffffff">Leave</text>
+    <text x="882" y="188" font-size="13" fill="#a9b6c2">for the group human-resources</text>
+    <rect x="862" y="228" width="286" height="84" rx="14" fill="#223040" stroke="#34475a" stroke-width="2"/>
+    <text x="882" y="264" font-size="17" font-weight="700" fill="#ffffff">IT support</text>
+    <text x="882" y="288" font-size="13" fill="#a9b6c2">for everyone</text>
+    <rect x="862" y="328" width="286" height="84" rx="14" fill="#223040" stroke="#34475a" stroke-width="2"/>
+    <text x="882" y="364" font-size="17" font-weight="700" fill="#ffffff">Builder assistant</text>
+    <text x="882" y="388" font-size="13" fill="#a9b6c2">for the role agent-editor</text>
+    <text x="1005" y="462" text-anchor="middle" font-size="13" fill="#a9b6c2">The registry keeps their address.</text>
+    <text x="1005" y="484" text-anchor="middle" font-size="13" fill="#a9b6c2">It never calls them.</text>
+
+    <!-- chat to agents, around the registry -->
+    <path d="M165 512 V616 H1005 V560" fill="none" stroke="#f5c36e" stroke-width="2.5" marker-end="url(#y)"/>
+    <rect x="390" y="601" width="390" height="30" rx="15" fill="#f5c36e"/>
+    <text x="585" y="621" text-anchor="middle" font-size="13" font-weight="800" fill="#2d3c4b">AG-UI, at the address read in the registry</text>
+
+    <text x="600" y="672" text-anchor="middle" font-size="14" fill="#a9b6c2">The registry runs no agent and carries no conversation.</text>
+  </g>
+</svg>

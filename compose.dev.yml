@@ -1,0 +1,69 @@
+# Stands in for the company's systems: PostgreSQL and Keycloak, both in memory, every start begins empty.
+services:
+  # API on http://localhost:12122 (AGENT_REGISTRY_PORT moves the host port).
+  registry-api:
+    environment:
+      AGENT_REGISTRY_DATABASE_URL: postgres://agentregistry:agentregistry@postgres:5432/agentregistry?sslmode=disable
+      AGENT_REGISTRY_OIDC_ISSUER: http://keycloak:8180/realms/agents
+    ports:
+      - "127.0.0.1:${AGENT_REGISTRY_PORT:-12122}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+  # One database and one owner per application, as on the company's engine.
+  postgres:
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    configs:
+      - source: postgres-databases
+        target: /docker-entrypoint-initdb.d/databases.sql
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      # Over TCP: the temporary server that creates the databases listens on its socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d agentregistry"]
+      start_period: 60s
+      start_interval: 1s
+      interval: 60s
+      timeout: 5s
+      retries: 3
+
+  # Realm "agents" (packages/iam-keycloak/realm-agents.json): users, groups, roles and clients of the registry's callers. Tokens
+  # are always issued for http://keycloak:8180, whatever address they are asked at: a token fetched from the host on
+  # http://localhost:8180 (KEYCLOAK_PORT moves the host port) is accepted by the registry too.
+  keycloak:
+    build: packages/iam-keycloak
+    image: agent-registry-keycloak:dev
+    command: ["start", "--optimized", "--import-realm", "--http-enabled=true"]
+    environment:
+      # Bounded heap and C1 compilation only: enough for a developer's traffic.
+      JAVA_OPTS_KC_HEAP: -Xms64m -Xmx384m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=20
+      JAVA_OPTS_APPEND: -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=64m -Xss512k
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://keycloak:8180
+      KC_HTTP_PORT: "8180"
+    volumes:
+      - ./packages/iam-keycloak/realm-agents.json:/opt/keycloak/data/import/realm-agents.json:ro
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8180}:8180"
+    healthcheck:
+      # /health/ready answers UP while the realm is still being imported; the JWKS is served only once it is done.
+      # No curl in the image: hand-written HTTP request.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/8180 && printf 'GET /realms/agents/protocol/openid-connect/certs HTTP/1.1\\r\\nHost: keycloak:8180\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"keys\"' <&3"]
+      start_period: 150s
+      start_interval: 2s
+      interval: 60s
+      timeout: 5s
+      retries: 3
+
+configs:
+  postgres-databases:
+    content: |
+      CREATE ROLE agentregistry LOGIN PASSWORD 'agentregistry';
+      CREATE DATABASE agentregistry OWNER agentregistry;
+      REVOKE CONNECT ON DATABASE agentregistry FROM PUBLIC;

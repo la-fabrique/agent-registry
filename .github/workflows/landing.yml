@@ -1,0 +1,45 @@
+name: landing
+
+on:
+  push:
+    branches: [main]
+    paths: [packages/landing/**, .github/workflows/landing.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # actions/checkout creates a SHA-1 repository and cannot fetch from this SHA-256 one.
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git fetch -q --depth=1 "https://github.com/${{ github.repository }}" "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      # GitHub Pages caches every file for 10 minutes: without a new URL, a browser can pair the new page with
+      # the old stylesheet.
+      - name: Version the stylesheet
+        run: |
+          sed -i "s|href=\"styles.css\"|href=\"styles.css?v=${GITHUB_SHA::12}\"|" packages/landing/index.html
+          grep -q 'href="styles.css?v=' packages/landing/index.html
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: packages/landing
+      - id: deployment
+        uses: actions/deploy-pages@v5

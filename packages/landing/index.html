@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Agent Registry · The catalog of your company's AI agents and tools</title>
+    <meta name="description" content="Open-source, self-hosted catalog that says which AI agents your company has, where they answer and who may see them. One HTTP API built on agentregistry, behind your OAuth 2.0 server. It runs no agent.">
+    <meta name="keywords" content="agent registry, agentregistry, AI agent catalog, agent discovery, enterprise AI agents, AG-UI, OAuth 2.0, OpenID Connect, MCP, company tools, self-hosted, open source">
+    <meta name="theme-color" content="#2d3c4b">
+    <link rel="canonical" href="https://la-fabrique.github.io/agent-registry/">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Agent Registry">
+    <meta property="og:title" content="Agent Registry · Which agents exist, where they answer, who may see them">
+    <meta property="og:description" content="Open-source catalog of your company's AI agents and tools: one HTTP API built on agentregistry, behind your OAuth 2.0 server. It runs no agent.">
+    <meta property="og:url" content="https://la-fabrique.github.io/agent-registry/">
+    <meta property="og:image" content="https://la-fabrique.github.io/agent-registry/assets/social-preview.png">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="640">
+    <meta property="og:image:alt" content="Agent Registry: which agents exist, where they answer, who may see them">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Agent Registry · Which agents exist, where they answer, who may see them">
+    <meta name="twitter:description" content="Open-source catalog of your company's AI agents and tools, behind your own OAuth 2.0 server. It runs no agent.">
+    <meta name="twitter:image" content="https://la-fabrique.github.io/agent-registry/assets/social-preview.png">
+
+    <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/rajdhani-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Agent Registry",
+        "description": "Open-source, self-hosted catalog that says which AI agents a company has, where they answer and who may see them, and which tools the IT prepared for agents. Built on agentregistry, behind an OAuth 2.0 server. It runs no agent.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Linux (container image, linux/amd64)",
+        "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "isAccessibleForFree": true,
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "EUR"
+        },
+        "url": "https://la-fabrique.github.io/agent-registry/",
+        "sameAs": "https://github.com/la-fabrique/agent-registry",
+        "softwareRequirements": "PostgreSQL and an OAuth 2.0 server",
+        "featureList": "Agents declared with their AG-UI endpoint and the address they answer at; agents listed by group and role, hidden agents answer 404; company tools declared by the IT; wrong declarations refused when applied",
+        "image": "https://la-fabrique.github.io/agent-registry/assets/social-preview.png",
+        "author": {
+            "@type": "Organization",
+            "name": "La Fabrique",
+            "url": "https://github.com/la-fabrique"
+        }
+    }
+        </script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "What is Agent Registry?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "An open-source, self-hosted catalog of a company's AI agents and of the tools they may be built with. It says which agents exist, where they answer, and who may see them."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Does it run or call agents?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "No. Agents run where the company chooses, and whoever runs one declares its address. A client reads that address in the registry and calls the agent directly."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How is it related to agentregistry?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "It is agentregistry, embedded as a Go library and extended through its extension points: tokens of your OAuth 2.0 server, agents listed by team and role, and company tools."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Which authorization server can I use?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "An OAuth 2.0 server that issues signed tokens carrying the caller's groups and roles. Keycloak is the one we test with."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I use it today?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "To try it, yes. It is not production-ready yet: the API will change."
+                }
+            }
+        ]
+    }
+        </script>
+</head>
+<body>
+    <header class="nav">
+        <div class="container nav__inner">
+            <a class="brand" href="#top" aria-label="Agent Registry, home">
+                <img src="assets/favicon.svg" alt="" width="28" height="28">
+                <span>Agent Registry</span>
+            </a>
+            <nav class="nav__links" aria-label="Main">
+                <a href="#resources">Resources</a>
+                <a href="#access">Access</a>
+                <a href="#architecture">Architecture</a>
+                <a href="#la-fabrique">La Fabrique</a>
+                <a href="#limits">Limits</a>
+                <a href="#quickstart">Quickstart</a>
+            </nav>
+            <a class="button button--ghost button--small" href="https://github.com/la-fabrique/agent-registry">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
+                GitHub
+            </a>
+        </div>
+    </header>
+
+    <main id="top">
+        <section class="hero">
+            <div class="container hero__inner">
+                <div>
+                    <p class="pill">Open source · in development</p>
+                    <h1>Which agents exist.<br>Where they answer.<br><span class="gradient">Who may see them.</span></h1>
+                    <p class="lead">Agent Registry is the catalog of your company's AI agents and of the tools they may
+                        use: one HTTP API, behind your OAuth 2.0 server. It runs no agent.</p>
+                    <div class="hero__actions">
+                        <a class="button" href="#quickstart">Run it</a>
+                        <a class="button button--ghost" href="https://github.com/la-fabrique/agent-registry">View the code</a>
+                    </div>
+                    <p class="hero__meta">Apache-2.0 · agentregistry · OAuth 2.0 · AG-UI · MCP</p>
+                </div>
+                <figure class="trace">
+                    <figcaption>One request, three callers</figcaption>
+<pre><code><span class="c"># Marie, group human-resources</span>
+GET /v0/agents
+<span class="ok">200</span>  it-support, leave
+
+<span class="c"># Julie, group sales</span>
+GET /v0/agents
+<span class="ok">200</span>  it-support
+GET /v0/agents/leave
+<span class="ko">404</span>  <span class="c">hidden, not even its name</span>
+
+<span class="c"># no token</span>
+GET /v0/agents
+<span class="ko">401</span></code></pre>
+                </figure>
+            </div>
+        </section>
+
+        <section class="section" id="resources">
+            <div class="container">
+                <p class="eyebrow">What it holds</p>
+                <h2>Two resources: agents and company tools</h2>
+                <div class="grid grid--2">
+                    <figure class="manifest">
+                        <figcaption>An agent, declared by whoever runs it</figcaption>
+<pre><code>apiVersion: ar.dev/v1alpha1
+kind: Agent
+metadata:
+  name: leave
+  annotations:  <span class="c"># who it is for</span>
+    la-fabrique.github.io/groups: human-resources
+spec:
+  title: Leave
+  description: Answers the questions on leave.
+  source:
+    endpoints:
+      - {protocol: AGUI, port: 8084, path: /ag-ui}</code></pre>
+                    </figure>
+                    <figure class="manifest">
+                        <figcaption>A company tool, declared by the IT: an MCP server</figcaption>
+<pre><code>apiVersion: ar.dev/v1alpha1
+kind: CompanyTool
+metadata:
+  name: leave-balances
+  annotations:  <span class="c"># the teams that build with it</span>
+    la-fabrique.github.io/groups: human-resources
+spec:
+  title: Leave balances
+  description: Reads the leave balances of an employee
+  toolset:
+    type: mcp
+    remote:
+      url: https://leave-balances.hr.internal/mcp</code></pre>
+                    </figure>
+                </div>
+                <div class="grid grid--2 grid--below">
+                    <article class="card">
+                        <h3>Agents</h3>
+                        <p>Any agent that speaks AG-UI, wherever it runs. The registry keeps its title, its description
+                        and the address it answers at; a client reads them and calls the agent directly.</p>
+                    </article>
+                    <article class="card">
+                        <h3>Company tools</h3>
+                        <p>The tools an agent may be built with: an MCP server, an API or a command-line program.
+                        A tool nobody prepared yet can be requested, and waits there for the IT.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="access">
+            <div class="container">
+                <p class="eyebrow">Access</p>
+                <h2>Every call carries a token</h2>
+                <div class="grid grid--3">
+                    <article class="card">
+                        <h3>Each person sees their agents</h3>
+                        <p>An agent names the groups or the roles it is for. Everyone else does not see it: left out
+                        of the list, 404 on a direct read.</p>
+                    </article>
+                    <article class="card">
+                        <h3>Two rights to write</h3>
+                        <p><code>agent-publisher</code> declares the agents. <code>resource-admin</code> declares the
+                        company tools, and nothing else.</p>
+                    </article>
+                    <article class="card">
+                        <h3>Mistakes refused early</h3>
+                        <p>A wrong declaration is refused when it is applied, not the day someone opens the chat.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="architecture">
+            <div class="container">
+                <p class="eyebrow">Architecture</p>
+                <h2>One container, one database, your OAuth 2.0 server</h2>
+                <figure class="diagram">
+                    <img src="assets/architecture.svg" width="1200" height="700" loading="lazy" alt="Inside your infrastructure: the agent registry, its PostgreSQL database and your OAuth 2.0 server. The IT applies company tools; Agent Factory reads them and writes the requested ones; the agent deployers apply each agent and its address; Agent Chat reads the agents offered to a person, then calls each agent directly over AG-UI, without going through the registry.">
+                </figure>
+                <p class="note"><b>Built on agentregistry.</b> It is
+                    <a href="https://la-fabrique.github.io/agent-registry/">agentregistry</a>, embedded as a Go
+                    library and extended through its extension points. The decisions are in the repository:
+                    <a href="https://github.com/la-fabrique/agent-registry/blob/main/design/architecture/README.md">read the architecture overview</a>.</p>
+            </div>
+        </section>
+
+        <section class="section" id="la-fabrique">
+            <div class="container">
+                <p class="eyebrow">La Fabrique</p>
+                <h2>Works well with Agent Chat and Agent Factory</h2>
+                <p class="lead">The registry works alone, with any client that holds a token. It is built to go with
+                    two other open-source projects.</p>
+                <div class="grid grid--2">
+                    <article class="card">
+                        <h3><a href="https://la-fabrique.github.io/agent-chat/">Agent Chat</a></h3>
+                        <p>One chat for every agent of the company. It reads the registry with the person's token:
+                        each person finds the agents meant for them, and nothing else.</p>
+                    </article>
+                    <article class="card">
+                        <h3><a href="https://la-fabrique.github.io/agent-factory/">Agent Factory</a></h3>
+                        <p>Experts build their own agents. It reads the company tools the IT declared in the registry,
+                        and requests the missing ones there.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="limits">
+            <div class="container narrow">
+                <p class="eyebrow">Limits</p>
+                <h2>What it does not do</h2>
+                <article class="card">
+                    <ul class="crosses">
+                        <li><b>It runs no agent</b> and carries no conversation: it is not a gateway.</li>
+                        <li><b>It does not know whether an agent is up</b>: it keeps an address, in plain http for now.</li>
+                        <li><b>It serves no web interface</b>: an API only.</li>
+                        <li><b>It is not production-ready</b>: the API will change.</li>
+                    </ul>
+                </article>
+            </div>
+        </section>
+
+        <section class="section" id="quickstart">
+            <div class="container panel panel--inverse">
+                <div class="split">
+                    <div>
+                        <p class="eyebrow">Quickstart</p>
+                        <h2>Run the image</h2>
+                        <p class="lead">Give it a PostgreSQL database and the issuer of your OAuth 2.0 server. The API
+                            answers on port 8080.</p>
+                        <p class="muted small">Everything else is in the
+                        <a href="https://github.com/la-fabrique/agent-registry/blob/main/docs/development.md">developer guide</a>.</p>
+                    </div>
+                    <figure class="manifest">
+                        <figcaption>In your terminal</figcaption>
+<pre><code>docker run -p 8080:8080 \
+  -e AGENT_REGISTRY_DATABASE_URL=postgres://… \
+  -e AGENT_REGISTRY_OIDC_ISSUER=https://… \
+  ghcr.io/la-fabrique/agent-registry/registry-api:main</code></pre>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="faq">
+            <div class="container narrow">
+                <p class="eyebrow center">FAQ</p>
+                <h2 class="center">Questions, answered</h2>
+                <details><summary>What is Agent Registry?</summary><p>An open-source, self-hosted catalog of a company's AI agents and of the tools they may be built with. It says which agents exist, where they answer, and who may see them.</p></details>
+                <details><summary>Does it run or call agents?</summary><p>No. Agents run where the company chooses, and whoever runs one declares its address. A client reads that address in the registry and calls the agent directly.</p></details>
+                <details><summary>How is it related to agentregistry?</summary><p>It is <a href="https://la-fabrique.github.io/agent-registry/">agentregistry</a>, embedded as a Go library and extended through its extension points: tokens of your OAuth 2.0 server, agents listed by team and role, and company tools.</p></details>
+                <details><summary>Which authorization server can I use?</summary><p>An OAuth 2.0 server that issues signed tokens carrying the caller's groups and roles. Keycloak is the one we test with.</p></details>
+                <details><summary>Can I use it today?</summary><p>To try it, yes. It is not production-ready yet: the API will change.</p></details>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer__grid">
+                <div class="footer__brand">
+                    <a class="footer__logo" href="#top">
+                        <img src="assets/favicon.svg" alt="" width="28" height="28">
+                        <span>Agent Registry</span>
+                    </a>
+                    <p>Which agents exist, where they answer, who may see them.</p>
+                    <p class="muted">The catalog of your company's agents and tools. Open source, self-hosted.</p>
+                </div>
+                <nav class="footer__col" aria-label="Project">
+                    <h2>Project</h2>
+                    <a href="https://github.com/la-fabrique/agent-registry">GitHub</a>
+                    <a href="https://github.com/la-fabrique/agent-registry/issues">Issues</a>
+                    <a href="https://github.com/la-fabrique/agent-registry/blob/main/LICENSE">License</a>
+                </nav>
+                <nav class="footer__col" aria-label="Docs">
+                    <h2>Docs</h2>
+                    <a href="#quickstart">Quickstart</a>
+                    <a href="https://github.com/la-fabrique/agent-registry/blob/main/docs/development.md">Developer guide</a>
+                    <a href="https://github.com/la-fabrique/agent-registry/blob/main/design/architecture/README.md">Architecture</a>
+                    <a href="llms.txt">llms.txt</a>
+                </nav>
+                <nav class="footer__col" aria-label="La Fabrique">
+                    <h2>La Fabrique</h2>
+                    <a href="https://la-fabrique.github.io/agent-chat/">Agent Chat</a>
+                    <a href="https://la-fabrique.github.io/agent-factory/">Agent Factory</a>
+                    <a href="https://la-fabrique.github.io/agent-registry/">agentregistry</a>
+                </nav>
+            </div>
+            <div class="footer__bottom">
+                <p>Apache-2.0 · by <a href="https://github.com/la-fabrique">La Fabrique</a></p>
+                <p>agentregistry, AG-UI, PostgreSQL and Docker Agent are projects of their respective owners;
+                Docker is a trademark of Docker, Inc. Agent Registry is an independent project.</p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

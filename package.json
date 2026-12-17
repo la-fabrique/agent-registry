@@ -1,0 +1,21 @@
+{
+  "name": "agent-registry",
+  "private": true,
+  "description": "Agent Registry: the catalog that says which AI agents a company has, where they answer and who may see them. Built on agentregistry, behind an OAuth 2.0 server.",
+  "license": "Apache-2.0",
+  "keywords": ["ai-agents", "agent-registry", "agentregistry", "ag-ui", "keycloak", "sovereign-ai", "self-hosted", "enterprise-ai"],
+  "scripts": {
+    "stack:up": "docker compose -f compose.yml -f compose.dev.yml up -d --build --wait registry-api && echo 'Registry: http://localhost:12122, Keycloak: http://localhost:8180'",
+    "stack:down": "docker compose -f compose.yml -f compose.dev.yml -f compose.test.yml down --remove-orphans",
+    "stack:verify": "scripts/integration.sh",
+    "check": "scripts/check.sh",
+    "fix": "gofmt -w packages",
+    "test": "cd packages/registry-api && go test ./...",
+    "ci:check": "scripts/check.sh",
+    "ci:stack": "scripts/integration.sh",
+    "landing:serve": "node scripts/landing-serve.mjs",
+    "image:build": "docker build -t ghcr.io/la-fabrique/agent-registry/registry-api:dev packages/registry-api",
+    "adr:compact": "node .claude/skills/compact-adrs/scripts/adr-compact.mjs",
+    "worktree:merge": ".claude/skills/merge-worktree/scripts/worktree-merge.sh"
+  }
+}
