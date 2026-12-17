@@ -1,9 +1,9 @@
 ---
-status: accepted
+status: superseded
 date: 2026-12-12
 elements: [registryApi, identityProvider, it]
 supersedes: null
-superseded-by: null
+superseded-by: 0010
 ---
 # 0007. A role gives a right on the platform, a group names a team of the company
 

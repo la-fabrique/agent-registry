@@ -18,14 +18,15 @@ person; Agent Factory and the agent deployers publish into it; the IT prepares t
 - Every call carries a token of the company's identity provider, any that follows OpenID Connect
   ([ADR 8](decisions/0008-the-agent-registry-accepts-any-openid-connect-identity-provider.md)); an agent is offered only to its
   groups ([ADR 2](decisions/0002-the-agent-registry-requires-a-keycloak-token.md)) and its roles
-  ([ADR 7](decisions/0007-a-role-gives-a-right-a-group-names-a-team.md)); only `agent-publisher` changes the agents.
+  ([ADR 10](decisions/0010-resource-editor-and-resource-admin-are-the-rights-of-the-agent-registry.md)); only `resource-editor` and `resource-admin` change the registry, only `resource-admin` reads its
+  secrets.
 - The annotations the chat reads are under `la-fabrique.github.io` and checked when an agent is applied
   ([ADR 9](decisions/0009-annotation-keys-under-la-fabrique-github-io-without-the-former-prefix.md),
   [ADR 4](decisions/0004-an-agent-declares-its-opening-message-in-the-registry.md)).
 - A company tool is a `CompanyTool` resource our package adds
   ([ADR 5](decisions/0005-a-company-tool-is-a-companytool-resource-of-the-agent-registry.md)); a requested one has no
-  toolset ([ADR 6](decisions/0006-a-requested-company-tool-is-a-companytool-without-a-toolset.md)); a
-  `resource-admin` prepares them ([ADR 7](decisions/0007-a-role-gives-a-right-a-group-names-a-team.md)).
+  toolset ([ADR 6](decisions/0006-a-requested-company-tool-is-a-companytool-without-a-toolset.md)); the IT prepares
+  them with `resource-admin` ([ADR 10](decisions/0010-resource-editor-and-resource-admin-are-the-rights-of-the-agent-registry.md)).
 
 Scenarios: [prepare a company tool](workspace.html#prepareACompanyTool),
 [request a tool](workspace.html#requestATool), [publish an agent](workspace.html#publishAnAgent).
@@ -43,7 +44,7 @@ one that concerns the registry; the others stay in their repositories.
 | ADR 4 | | ADR 12 |
 | ADR 5 | ADR 3 | |
 | ADR 6 | ADR 12 | |
-| ADR 7 | ADR 26 | |
+| ADR 7, ADR 10 | ADR 26 | |
 
 ## Hypotheses to confirm
 
@@ -66,7 +67,7 @@ None for now.
   ([ADR 1](decisions/0001-agentregistry-embedded-in-our-go-build.md))?
 - **P2.** How a person of the IT gets a token for the agent registry outside development, where the password grant of
   the `company-tools-cli` client is not acceptable
-  ([ADR 7](decisions/0007-a-role-gives-a-right-a-group-names-a-team.md)).
+  ([ADR 10](decisions/0010-resource-editor-and-resource-admin-are-the-rights-of-the-agent-registry.md)).
 - **P3.** The registry does not refuse yet a `CompanyTool` that names a variable already named by another one
   ([ADR 5](decisions/0005-a-company-tool-is-a-companytool-resource-of-the-agent-registry.md)).
 
@@ -79,5 +80,5 @@ None for now.
 | Requested company tool | A `CompanyTool` without a toolset, labelled with its state, waiting to be prepared by the IT. |
 | External runtime | The registry's runtime that starts nothing and publishes the address a deployment gives. |
 | Group | A team of the company, a group of the identity provider: says which agents and company tools concern a person. |
-| Role | A right on the platform, a role of the identity provider named `<entity>-<level>`; a service holds a role of its own. |
-| Resource | What an agent uses and the IT prepares: a company tool, with its access. |
+| Role | A right on the platform, a role of the identity provider named `<entity>-<level>`; a service holds a role of its own. An agent may also name roles as its audience. |
+| Resource | Anything the agent registry stores: an agent, a deployment, an MCP server, a company tool… |
