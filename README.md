@@ -7,7 +7,7 @@ open-source, behind your own OAuth 2.0 server.
   agents meant for their teams and roles.
 - **Company tools.** The IT declares the tools an agent may be built with, such as an MCP server.
 - **A catalog, not a runtime.** The registry runs no agent: it is
-  [agentregistry](https://la-fabrique.github.io/agent-registry/), extended through its extension points.
+  [agentregistry](https://github.com/agentregistry-dev/agentregistry), extended through its extension points.
 
 Part of [La Fabrique](https://github.com/la-fabrique), with [Agent Chat](https://github.com/la-fabrique/agent-chat)
 and [Agent Factory](https://github.com/la-fabrique/agent-factory). In development, not production-ready yet.

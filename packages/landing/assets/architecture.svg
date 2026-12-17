@@ -47,7 +47,7 @@
     <text x="570" y="264" text-anchor="middle" font-size="13" fill="#a9b6c2">checks the token of every call</text>
     <text x="570" y="286" text-anchor="middle" font-size="13" fill="#a9b6c2">lists agents by group and role</text>
     <text x="570" y="308" text-anchor="middle" font-size="13" fill="#a9b6c2">checks what is applied</text>
-    <text x="570" y="336" text-anchor="middle" font-size="12" fill="#6fcec9">agentregistry in our Go build</text>
+    <text x="570" y="336" text-anchor="middle" font-size="12" fill="#6fcec9">one Go service</text>
 
     <rect x="410" y="436" width="140" height="92" rx="12" fill="#223040" stroke="#34475a" stroke-width="2"/>
     <text x="480" y="474" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">PostgreSQL</text>
