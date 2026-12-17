@@ -1,0 +1,145 @@
+{
+  "model": "design/architecture/workspace.json",
+  "date": "2026-12-17",
+  "scope": {
+    "request": "everything",
+    "elements": [
+      "it",
+      "agentRegistry",
+      "registryApi",
+      "registryDb",
+      "identityProvider",
+      "agentChat",
+      "agentFactory",
+      "agentDeployer"
+    ],
+    "notAssessed": [
+      "it->registryApi",
+      "it->identityProvider",
+      "agentChat->registryApi",
+      "agentChat->identityProvider",
+      "agentFactory->registryApi",
+      "agentFactory->identityProvider",
+      "agentDeployer->registryApi",
+      "agentDeployer->identityProvider"
+    ]
+  },
+  "mapping": [
+    {
+      "element": "registryApi",
+      "kind": "code",
+      "code": [
+        "packages/registry-api/",
+        "compose.yml:7"
+      ]
+    },
+    {
+      "element": "registryDb",
+      "kind": "infrastructure",
+      "code": [
+        "compose.dev.yml:19"
+      ]
+    },
+    {
+      "element": "identityProvider",
+      "kind": "infrastructure",
+      "code": [
+        "packages/iam-keycloak/",
+        "compose.dev.yml:40"
+      ]
+    },
+    {
+      "element": "agentChat",
+      "kind": "elsewhere",
+      "code": []
+    },
+    {
+      "element": "agentFactory",
+      "kind": "elsewhere",
+      "code": []
+    },
+    {
+      "element": "agentDeployer",
+      "kind": "elsewhere",
+      "code": []
+    }
+  ],
+  "elements": [
+    {
+      "status": "unmodelled",
+      "element": null,
+      "code": "packages/landing/",
+      "model": null,
+      "summary": "public website, a static site published on GitHub Pages that no element describes"
+    }
+  ],
+  "links": [
+    {
+      "status": "matched",
+      "from": "registryApi",
+      "to": "registryDb",
+      "external": false,
+      "code": "packages/registry-api/cmd/registry-api/main.go:61",
+      "model": "/model/relationships/8",
+      "summary": "pgx pool on AGENT_REGISTRY_DATABASE_URL"
+    },
+    {
+      "status": "matched",
+      "from": "registryApi",
+      "to": "identityProvider",
+      "external": true,
+      "code": "packages/registry-api/internal/access/discovery.go:79",
+      "model": "/model/relationships/9",
+      "summary": "OpenID Connect discovery and JWKS checks of the tokens"
+    }
+  ],
+  "decisions": [
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0001-agentregistry-embedded-in-our-go-build.md",
+      "elements": [
+        "registryApi",
+        "registryDb"
+      ],
+      "model": null,
+      "summary": "registry container with its database, no relationship to the agents"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0002-who-reads-and-changes-the-agent-registry.md",
+      "elements": [
+        "registryApi",
+        "identityProvider",
+        "agentChat",
+        "agentFactory",
+        "agentDeployer",
+        "it"
+      ],
+      "model": null,
+      "summary": "token exchange, client credentials with resource-editor, IT with resource-admin, discovery and JWKS"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0003-the-annotations-the-chat-reads-are-checked-when-an-agent-is-applied.md",
+      "elements": [
+        "registryApi",
+        "agentChat",
+        "agentFactory"
+      ],
+      "model": null,
+      "summary": "nothing in the model contradicts the annotation checks"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0004-a-company-tool-requested-or-prepared-is-a-companytool-resource.md",
+      "elements": [
+        "registryApi",
+        "registryDb",
+        "it",
+        "agentFactory"
+      ],
+      "model": null,
+      "summary": "the IT declares company tools, the factory reads and requests them"
+    }
+  ]
+}
