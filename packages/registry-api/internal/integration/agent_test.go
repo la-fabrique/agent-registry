@@ -44,15 +44,15 @@ func (d deploymentStatus) ready() (status, reason string) {
 }
 
 func TestTheExternalRuntimeRunsNothingAndPublishesTheAddressItIsGiven(t *testing.T) {
-	publisher := publisher(t)
+	deployer := deployer(t)
 	runtime := unique("external")
 	name := unique("leave")
-	publisher.mustApply(runtimeDocument(runtime))
-	publisher.mustApply(agentDocument(name, map[string]string{"auth": "static"}))
-	publisher.mustApply(deploymentDocument(name, runtime, "leave-agent"))
+	deployer.mustApply(runtimeDocument(runtime))
+	deployer.mustApply(agentDocument(name, map[string]string{"auth": "static"}))
+	deployer.mustApply(deploymentDocument(name, runtime, "leave-agent"))
 
 	eventually(t, func() error {
-		deployment, err := publisher.deployment(name)
+		deployment, err := deployer.deployment(name)
 		if err != nil {
 			return err
 		}
@@ -68,15 +68,15 @@ func TestTheExternalRuntimeRunsNothingAndPublishesTheAddressItIsGiven(t *testing
 }
 
 func TestADeploymentWithoutAHostIsNotReady(t *testing.T) {
-	publisher := publisher(t)
+	deployer := deployer(t)
 	runtime := unique("external")
 	name := unique("homeless")
-	publisher.mustApply(runtimeDocument(runtime))
-	publisher.mustApply(agentDocument(name, nil))
-	publisher.mustApply(deploymentDocument(name, runtime, ""))
+	deployer.mustApply(runtimeDocument(runtime))
+	deployer.mustApply(agentDocument(name, nil))
+	deployer.mustApply(deploymentDocument(name, runtime, ""))
 
 	eventually(t, func() error {
-		deployment, err := publisher.deployment(name)
+		deployment, err := deployer.deployment(name)
 		if err != nil {
 			return err
 		}
@@ -100,17 +100,17 @@ func TestAnAgentDeclaredWrongIsRefused(t *testing.T) {
 		{"groups naming no group", map[string]string{"groups": " , "}, "must name at least one group"},
 		{"roles naming no role", map[string]string{"roles": ","}, "must name at least one role"},
 	}
-	publisher := publisher(t)
+	deployer := deployer(t)
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			publisher.mustRefuse(agentDocument(unique("wrong"), c.annotations), c.reason)
+			deployer.mustRefuse(agentDocument(unique("wrong"), c.annotations), c.reason)
 		})
 	}
 }
 
 func TestAnAgentDeclaredRightIsAccepted(t *testing.T) {
-	publisher := publisher(t)
-	publisher.mustApply(agentDocument(unique("oidc"), map[string]string{"auth": "oidc", "audience": "leave"}))
-	publisher.mustApply(agentDocument(unique("greets"), map[string]string{"opening-message": "Greet the user."}))
-	publisher.mustApply(agentDocument(unique("teams"), map[string]string{"groups": " human-resources , sales "}))
+	deployer := deployer(t)
+	deployer.mustApply(agentDocument(unique("oidc"), map[string]string{"auth": "oidc", "audience": "leave"}))
+	deployer.mustApply(agentDocument(unique("greets"), map[string]string{"opening-message": "Greet the user."}))
+	deployer.mustApply(agentDocument(unique("teams"), map[string]string{"groups": " human-resources , sales "}))
 }

@@ -26,12 +26,12 @@
     <rect x="30" y="228" width="270" height="84" rx="14" fill="#223040" stroke="#34475a" stroke-width="2"/>
     <text x="50" y="258" font-size="17" font-weight="700" fill="#ffffff">Agent Factory</text>
     <text x="50" y="280" font-size="13" fill="#a9b6c2">reads tools, writes tool requests</text>
-    <text x="50" y="299" font-size="12" fill="#6fcec9">a service, role agent-publisher</text>
+    <text x="50" y="299" font-size="12" fill="#6fcec9">a service, role resource-editor</text>
 
     <rect x="30" y="328" width="270" height="84" rx="14" fill="#223040" stroke="#34475a" stroke-width="2"/>
     <text x="50" y="358" font-size="17" font-weight="700" fill="#ffffff">Agent deployers</text>
     <text x="50" y="380" font-size="13" fill="#a9b6c2">apply each agent and its address</text>
-    <text x="50" y="399" font-size="12" fill="#6fcec9">a service, role agent-publisher</text>
+    <text x="50" y="399" font-size="12" fill="#6fcec9">a service, role resource-editor</text>
 
     <rect x="30" y="428" width="270" height="84" rx="14" fill="#223040" stroke="#f5c36e" stroke-width="2"/>
     <text x="50" y="458" font-size="17" font-weight="700" fill="#ffffff">Agent Chat</text>

@@ -71,8 +71,8 @@ Any OpenID Connect (OAuth 2.0) identity provider works when it provides:
 - **signed tokens** (JWT) whose `iss` is the issuer and whose `aud` holds the audience, not expired, signed with an
   asymmetric algorithm (RS, ES, PS or EdDSA), whatever the discovery lists for ID tokens;
 - **the groups claim**: the teams of the caller, a list of names;
-- **the roles claim**: what the caller may do, a list of names among those of the platform (`agent-publisher`,
-  `resource-admin`…). Without it nobody can write.
+- **the roles claim**: the roles of the caller, a list of names. `resource-editor` and `resource-admin` are rights
+  in the registry, without them nobody can write; any role may also be named by an agent to say who sees it.
 
 A claim is named as it appears in the token, or by a path separated by dots when it is nested
 (`access.roles`); a name with an empty part (`access..roles`) stops the registry at start. A token without the claim
@@ -84,8 +84,8 @@ nests the roles.
 
 ## Who sees what (development realm `agents`)
 
-Each person signs in with their username as password, through the public client `company-tools-cli` (password grant,
-scope `agent-registry`); services use the client `agent-publisher` (secret `agent-publisher-dev-secret`, client
+A person signs in with their username as password, through the public client `company-tools-cli` (password grant,
+scope `agent-registry`); a service uses the client `agent-deployer` (secret `agent-deployer-dev-secret`, client
 credentials, scope `agent-registry`).
 
 ```sh
@@ -98,20 +98,18 @@ curl -s localhost:8180/realms/agents/protocol/openid-connect/token -d grant_type
 | `marie` | `human-resources` | none | reads the agents for everyone or for `human-resources` |
 | `paul` | `human-resources` | `agent-editor` | as Marie, plus the agents reserved for `agent-editor` |
 | `julie` | `sales` | `agent-editor` | the agents for everyone or `sales`, plus those reserved for `agent-editor` |
-| `jean` | `it` | `resource-admin` | the agents for everyone or `it`; applies and deletes the company tools |
-| `alice` | `it` | `platform-admin` | as Paul and Jean together (composite role); no right of its own in the registry |
-| client `agent-publisher` | | `agent-publisher` | sees, applies and deletes everything, secrets included |
+| `jean` | `it` | `resource-admin` | sees, applies and deletes everything, secrets included |
+| client `agent-deployer` | | `resource-editor` | sees, applies and deletes everything, secrets excepted |
 
 Rules:
 
-- every call carries a valid token of the realm for the `agent-registry` audience, otherwise 401; its `groups` and
-  `realm_access.roles` claims (client scope `agent-registry`) only give the caller's groups and roles;
-- an `Agent`, and the `Deployment` of an agent, are listed and read only by a member of one of the groups of
+- every call carries a valid token for the `agent-registry` audience, otherwise 401;
+- **rights**: `resource-editor` applies and deletes every resource and sees every agent; `resource-admin` does the
+  same and reads the `Secret` resources too, without the provider having to nest one role in the other. Anyone else
+  only reads: a change answers 403 (in `/v0/apply`, a `failed` result);
+- **audience**: an `Agent`, and its `Deployment`, are listed and read only by a member of one of the groups of
   `la-fabrique.github.io/groups` (everyone without it) who, when the agent carries `la-fabrique.github.io/roles`, holds
-  one of these roles; a hidden agent answers 404;
-- applying and deleting need `agent-publisher` (403 otherwise; in `/v0/apply`, a `failed` result), except the
-  `CompanyTool` resources, which `resource-admin` also applies and deletes;
-- `Secret` resources are for `agent-publisher` only.
+  one of these roles. A hidden agent answers 404. These annotations give no right.
 
 ## Resources
 
@@ -129,7 +127,7 @@ first; the answer is 200 even when the document is refused, see `results[].statu
 | `la-fabrique.github.io/audience` | required with `auth: oidc`, refused otherwise |
 | `la-fabrique.github.io/opening-message` | the message the chat sends to open a conversation; empty is refused |
 
-Other annotations (`published-by`, `person-audience`…) are stored as they are and read by the callers.
+Other annotations are stored as they are.
 
 ### The `External` runtime
 
@@ -162,18 +160,16 @@ A `CompanyTool` is a tool the IT prepares for some teams (table `fabrique.compan
 | `spec.description` | required: what the tool does |
 | `spec.title` | required when a toolset is given |
 | `spec.toolset` | one Docker Agent toolset, kept as written; `type` required |
-| annotation `la-fabrique.github.io/groups` | the teams that may build an agent with it, read by the factory |
+| annotation `la-fabrique.github.io/groups` | the teams the tool is for |
 | label `la-fabrique.github.io/tool-state` | `requested`, `being-built` or `refused`: a requested tool, without a toolset |
 | annotation `la-fabrique.github.io/needed-by` | the agents waiting for a requested tool |
 
-The registry does not filter the company tools by group: every signed-in caller reads them, the factory keeps those of
-the creator's teams.
+The registry does not filter the company tools by group: every signed-in caller reads them.
 
 ## Callers
 
 | Caller | Token | Calls |
 |---|---|---|
-| [Agent Chat](https://github.com/la-fabrique/agent-chat) | the person's, exchanged for the `agent-registry` scope | reads the ready deployments and the agents |
-| [Agent Factory](https://github.com/la-fabrique/agent-factory) (factory-api) | its client, `agent-publisher` | reads the company tools and the published agents, applies the requested tools |
-| the agent deployer | its client, `agent-publisher` | applies and deletes the `Agent` and `Deployment` of each published agent |
-| the IT | the person's, `resource-admin` | applies and deletes the company tools |
+| [Agent Chat](https://github.com/la-fabrique/agent-chat) | the person's, for the `agent-registry` audience | reads the ready deployments and the agents |
+| a service that publishes agents (Agent Factory, an agent deployer) | its own, with `resource-editor` | applies and deletes agents, deployments and company tools |
+| the IT | the person's, with `resource-admin` | prepares the company tools |

@@ -28,13 +28,13 @@ func TestACallWithoutAValidTokenIsRefused(t *testing.T) {
 }
 
 func TestAnAgentIsListedOnlyToTheGroupsAndRolesItIsMeantFor(t *testing.T) {
-	publisher := publisher(t)
+	deployer := deployer(t)
 	forHR := unique("leave")
 	forEveryone := unique("welcome")
 	forEditors := unique("builder")
-	publisher.mustApply(agentDocument(forHR, map[string]string{"groups": "human-resources"}))
-	publisher.mustApply(agentDocument(forEveryone, nil))
-	publisher.mustApply(agentDocument(forEditors, map[string]string{"roles": "agent-editor"}))
+	deployer.mustApply(agentDocument(forHR, map[string]string{"groups": "human-resources"}))
+	deployer.mustApply(agentDocument(forEveryone, nil))
+	deployer.mustApply(agentDocument(forEditors, map[string]string{"roles": "agent-editor"}))
 
 	cases := []struct {
 		who          string
@@ -43,7 +43,8 @@ func TestAnAgentIsListedOnlyToTheGroupsAndRolesItIsMeantFor(t *testing.T) {
 		{"marie", []string{forHR, forEveryone}, []string{forEditors}},
 		{"julie", []string{forEveryone, forEditors}, []string{forHR}},
 		{"paul", []string{forHR, forEveryone, forEditors}, nil},
-		{"jean", []string{forEveryone}, []string{forHR, forEditors}},
+		// A resource admin is also a resource editor: the groups and roles hide nothing from Jean.
+		{"jean", []string{forHR, forEveryone, forEditors}, nil},
 	}
 	for _, c := range cases {
 		t.Run(c.who, func(t *testing.T) {
@@ -68,23 +69,23 @@ func TestAnAgentIsListedOnlyToTheGroupsAndRolesItIsMeantFor(t *testing.T) {
 			}
 		})
 	}
-	t.Run("a publisher sees every agent", func(t *testing.T) {
-		listed := publisher.names("/v0/agents")
+	t.Run("a deployer sees every agent", func(t *testing.T) {
+		listed := deployer.names("/v0/agents")
 		for _, name := range []string{forHR, forEveryone, forEditors} {
 			if !slices.Contains(listed, name) {
-				t.Errorf("the publisher does not list %s", name)
+				t.Errorf("the deployer does not list %s", name)
 			}
 		}
 	})
 }
 
 func TestADeploymentIsListedOnlyToThoseWhoSeeItsAgent(t *testing.T) {
-	publisher := publisher(t)
+	deployer := deployer(t)
 	runtime := unique("external")
 	name := unique("payroll")
-	publisher.mustApply(runtimeDocument(runtime))
-	publisher.mustApply(agentDocument(name, map[string]string{"groups": "payroll-managers"}))
-	publisher.mustApply(deploymentDocument(name, runtime, name))
+	deployer.mustApply(runtimeDocument(runtime))
+	deployer.mustApply(agentDocument(name, map[string]string{"groups": "payroll-managers"}))
+	deployer.mustApply(deploymentDocument(name, runtime, name))
 
 	if listed := person(t, "marie").names("/v0/deployments"); slices.Contains(listed, name) {
 		t.Errorf("marie lists the deployment of an agent meant for payroll-managers")
@@ -92,16 +93,16 @@ func TestADeploymentIsListedOnlyToThoseWhoSeeItsAgent(t *testing.T) {
 	if status, _ := person(t, "marie").get("/v0/deployments/" + name); status != http.StatusNotFound {
 		t.Errorf("marie reads the deployment with status %d, expected 404", status)
 	}
-	if listed := publisher.names("/v0/deployments"); !slices.Contains(listed, name) {
-		t.Errorf("the publisher does not list the deployment")
+	if listed := deployer.names("/v0/deployments"); !slices.Contains(listed, name) {
+		t.Errorf("the deployer does not list the deployment")
 	}
 }
 
 func TestRepublishingAnAgentReplacesItsGroups(t *testing.T) {
-	publisher := publisher(t)
+	deployer := deployer(t)
 	name := unique("expenses")
-	publisher.mustApply(agentDocument(name, map[string]string{"groups": "human-resources"}))
-	publisher.mustApply(agentDocument(name, map[string]string{"groups": "sales"}))
+	deployer.mustApply(agentDocument(name, map[string]string{"groups": "human-resources"}))
+	deployer.mustApply(agentDocument(name, map[string]string{"groups": "sales"}))
 
 	if slices.Contains(person(t, "marie").names("/v0/agents"), name) {
 		t.Error("marie still lists the agent once it is meant for sales only")
@@ -111,28 +112,29 @@ func TestRepublishingAnAgentReplacesItsGroups(t *testing.T) {
 	}
 }
 
-func TestOnlyAPublisherChangesTheAgents(t *testing.T) {
+func TestOnlyAResourceEditorChangesTheAgents(t *testing.T) {
 	name := unique("intruder")
-	for _, who := range []string{"marie", "paul", "jean"} {
+	for _, who := range []string{"marie", "paul"} {
 		t.Run(who, func(t *testing.T) {
-			person(t, who).mustRefuse(agentDocument(name, nil), "only an agent publisher changes the agent registry")
+			person(t, who).mustRefuse(agentDocument(name, nil), "only a resource editor changes the agent registry")
 		})
 	}
-	publisher := publisher(t)
-	publisher.mustApply(agentDocument(name, nil))
+	person(t, "jean").mustApply(agentDocument(unique("jean-agent"), nil))
+	deployer := deployer(t)
+	deployer.mustApply(agentDocument(name, nil))
 	if status := person(t, "paul").delete("/v0/agents/" + name + "/latest"); status != http.StatusForbidden {
 		t.Errorf("paul deletes an agent with status %d, expected 403", status)
 	}
-	if status := publisher.delete("/v0/agents/" + name + "/latest"); status != http.StatusNoContent {
-		t.Errorf("the publisher deletes an agent with status %d, expected 204", status)
+	if status := deployer.delete("/v0/agents/" + name + "/latest"); status != http.StatusNoContent {
+		t.Errorf("the deployer deletes an agent with status %d, expected 204", status)
 	}
 }
 
-func TestOnlyAPublisherReadsTheSecrets(t *testing.T) {
-	if status, _ := person(t, "alice").get("/v0/secrets"); status != http.StatusForbidden {
-		t.Errorf("a platform admin lists the secrets with status %d, expected 403", status)
+func TestOnlyAResourceAdminReadsTheSecrets(t *testing.T) {
+	if status, _ := deployer(t).get("/v0/secrets"); status != http.StatusForbidden {
+		t.Errorf("the deployer, a resource editor, lists the secrets with status %d, expected 403", status)
 	}
-	if status, _ := publisher(t).get("/v0/secrets"); status != http.StatusOK {
-		t.Errorf("the publisher lists the secrets with status %d, expected 200", status)
+	if status, _ := person(t, "jean").get("/v0/secrets"); status != http.StatusOK {
+		t.Errorf("jean, a resource admin, lists the secrets with status %d, expected 200", status)
 	}
 }
