@@ -35,8 +35,8 @@ func statusOf(err error) int {
 
 func TestAuthorizers(t *testing.T) {
 	person := &Session{Groups: []string{"finance"}}
-	publisher := &Session{Publisher: true}
-	resourceAdmin := &Session{Groups: []string{"it"}, Roles: []string{ResourceAdminRole}}
+	editor := &Session{Roles: []string{EditorRole}, Editor: true}
+	admin := &Session{Groups: []string{"it"}, Roles: []string{AdminRole}, Editor: true, Admin: true}
 	cases := []struct {
 		name    string
 		session *Session
@@ -49,19 +49,19 @@ func TestAuthorizers(t *testing.T) {
 		{"a person cannot declare an agent", person, v1alpha1.KindAgent, "apply", http.StatusForbidden},
 		{"a person cannot remove a deployment", person, v1alpha1.KindDeployment, "delete", http.StatusForbidden},
 		{"a person cannot declare a runtime", person, v1alpha1.KindRuntime, "apply", http.StatusForbidden},
-		{"a publisher declares an agent", publisher, v1alpha1.KindAgent, "apply", 0},
-		{"a publisher reads any agent", publisher, v1alpha1.KindAgent, "get", 0},
-		{"a call without a session is refused", nil, v1alpha1.KindAgent, "list", http.StatusUnauthorized},
+		{"a person cannot prepare a company tool", person, companytool.Kind, "apply", http.StatusForbidden},
 		{"a person cannot read a secret", person, v1alpha1.KindSecret, "get", http.StatusForbidden},
 		{"a person cannot list the secrets", person, v1alpha1.KindSecret, "list", http.StatusForbidden},
-		{"a publisher reads a secret", publisher, v1alpha1.KindSecret, "get", 0},
-		{"a person cannot prepare a company tool", person, companytool.Kind, "apply", http.StatusForbidden},
-		{"a resource admin prepares a company tool", resourceAdmin, companytool.Kind, "apply", 0},
-		{"a resource admin withdraws a company tool", resourceAdmin, companytool.Kind, "delete", 0},
-		{"a resource admin cannot declare an agent", resourceAdmin, v1alpha1.KindAgent, "apply", http.StatusForbidden},
-		{"a resource admin cannot remove a deployment", resourceAdmin, v1alpha1.KindDeployment, "delete", http.StatusForbidden},
-		{"a resource admin cannot declare an MCP server", resourceAdmin, v1alpha1.KindMCPServer, "apply", http.StatusForbidden},
-		{"a resource admin cannot read a secret", resourceAdmin, v1alpha1.KindSecret, "get", http.StatusForbidden},
+		{"a call without a session is refused", nil, v1alpha1.KindAgent, "list", http.StatusUnauthorized},
+		{"an editor declares an agent", editor, v1alpha1.KindAgent, "apply", 0},
+		{"an editor reads any agent", editor, v1alpha1.KindAgent, "get", 0},
+		{"an editor removes a deployment", editor, v1alpha1.KindDeployment, "delete", 0},
+		{"an editor declares an MCP server", editor, v1alpha1.KindMCPServer, "apply", 0},
+		{"an editor prepares a company tool", editor, companytool.Kind, "apply", 0},
+		{"an editor withdraws a company tool", editor, companytool.Kind, "delete", 0},
+		{"an editor cannot read a secret", editor, v1alpha1.KindSecret, "get", http.StatusForbidden},
+		{"an admin declares an agent", admin, v1alpha1.KindAgent, "apply", 0},
+		{"an admin reads a secret", admin, v1alpha1.KindSecret, "get", 0},
 	}
 	authorizers := rules.Authorizers()
 	for _, c := range cases {
@@ -79,22 +79,25 @@ func TestSecretsListFilter(t *testing.T) {
 	if _, _, err := filter(as(&Session{Groups: []string{"hr"}}), types.AuthorizeInput{Verb: "list"}); !errors.Is(err, auth.ErrForbidden) {
 		t.Errorf("a person lists the secrets: %v", err)
 	}
-	if where, _, err := filter(as(&Session{Publisher: true}), types.AuthorizeInput{Verb: "list"}); where != "" || err != nil {
-		t.Errorf("a publisher's list is filtered: %q %v", where, err)
+	if _, _, err := filter(as(&Session{Editor: true}), types.AuthorizeInput{Verb: "list"}); !errors.Is(err, auth.ErrForbidden) {
+		t.Errorf("an editor lists the secrets: %v", err)
+	}
+	if where, _, err := filter(as(&Session{Editor: true, Admin: true}), types.AuthorizeInput{Verb: "list"}); where != "" || err != nil {
+		t.Errorf("an admin's list is filtered: %q %v", where, err)
 	}
 }
 
 func TestListFilters(t *testing.T) {
 	filters := rules.ListFilters()
 	for _, kind := range []string{v1alpha1.KindAgent, v1alpha1.KindDeployment} {
-		t.Run(kind+": a publisher sees every row", func(t *testing.T) {
-			where, args, err := filters[kind](as(&Session{Publisher: true}), types.AuthorizeInput{Verb: "list", Kind: kind})
+		t.Run(kind+": an editor sees every row", func(t *testing.T) {
+			where, args, err := filters[kind](as(&Session{Editor: true}), types.AuthorizeInput{Verb: "list", Kind: kind})
 			if where != "" || args != nil || err != nil {
 				t.Errorf("filtered: %q %v %v", where, args, err)
 			}
 		})
 		t.Run(kind+": a person's groups and roles are the filter's arguments", func(t *testing.T) {
-			session := &Session{Groups: []string{"hr"}, Roles: []string{"agent-editor"}}
+			session := &Session{Groups: []string{"hr"}, Roles: []string{"beta-tester-example-visibility"}}
 			where, args, err := filters[kind](as(session), types.AuthorizeInput{Verb: "list", Kind: kind})
 			if where == "" || len(args) != 2 || err != nil {
 				t.Fatalf("not filtered: %q %v %v", where, args, err)
@@ -105,7 +108,7 @@ func TestListFilters(t *testing.T) {
 			if got, ok := args[0].([]string); !ok || len(got) != 1 || got[0] != "hr" {
 				t.Errorf("groups %v", args[0])
 			}
-			if got, ok := args[1].([]string); !ok || len(got) != 1 || got[0] != "agent-editor" {
+			if got, ok := args[1].([]string); !ok || len(got) != 1 || got[0] != "beta-tester-example-visibility" {
 				t.Errorf("roles %v", args[1])
 			}
 		})

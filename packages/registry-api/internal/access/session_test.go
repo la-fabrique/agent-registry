@@ -116,7 +116,7 @@ func TestAuthnAcceptsTheTokensOfAnyOpenIDConnectIdentityProvider(t *testing.T) {
 
 	session, err := authenticate(authn, provider.token(t, map[string]any{
 		"teams":                           []string{"it"},
-		"https://login.example.com/roles": []string{ResourceAdminRole, PublisherRole},
+		"https://login.example.com/roles": []string{AdminRole, EditorRole},
 	}))
 	if err != nil {
 		t.Fatalf("token refused: %v", err)
@@ -124,8 +124,8 @@ func TestAuthnAcceptsTheTokensOfAnyOpenIDConnectIdentityProvider(t *testing.T) {
 	if !slices.Equal(session.Groups, []string{"it"}) {
 		t.Errorf("groups: got %v, want [it]", session.Groups)
 	}
-	if !slices.Equal(session.Roles, []string{ResourceAdminRole, PublisherRole}) || !session.Publisher {
-		t.Errorf("roles: got %v (publisher: %v)", session.Roles, session.Publisher)
+	if !slices.Equal(session.Roles, []string{AdminRole, EditorRole}) || !session.Editor {
+		t.Errorf("roles: got %v (editor: %v)", session.Roles, session.Editor)
 	}
 }
 
@@ -135,12 +135,12 @@ func TestAuthnReadsAClaimNestedInAnother(t *testing.T) {
 
 	session, err := authenticate(authn, provider.token(t, map[string]any{
 		"groups": []string{"human-resources"},
-		"access": map[string]any{"roles": []string{PublisherRole}},
+		"access": map[string]any{"roles": []string{EditorRole}},
 	}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(session.Groups, []string{"human-resources"}) || !session.Publisher {
+	if !slices.Equal(session.Groups, []string{"human-resources"}) || !session.Editor {
 		t.Errorf("groups %v, roles %v", session.Groups, session.Roles)
 	}
 }
@@ -154,8 +154,8 @@ func TestAuthnGivesNoGroupNorRoleToATokenWithoutTheClaims(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if session.Groups == nil || len(session.Groups) != 0 || session.Roles == nil || len(session.Roles) != 0 || session.Publisher {
-		t.Errorf("groups %#v, roles %#v, publisher %v", session.Groups, session.Roles, session.Publisher)
+	if session.Groups == nil || len(session.Groups) != 0 || session.Roles == nil || len(session.Roles) != 0 || session.Editor {
+		t.Errorf("groups %#v, roles %#v, editor %v", session.Groups, session.Roles, session.Editor)
 	}
 }
 
@@ -206,11 +206,11 @@ func TestAuthnReadsASingleNameWrittenAsAString(t *testing.T) {
 	provider := newIdentityProvider(t)
 	authn := NewAuthn(context.Background(), provider.URL, "agent-registry", DefaultClaimNames)
 
-	session, err := authenticate(authn, provider.token(t, map[string]any{"groups": "Human Resources", "roles": PublisherRole}))
+	session, err := authenticate(authn, provider.token(t, map[string]any{"groups": "Human Resources", "roles": EditorRole}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(session.Groups, []string{"Human Resources"}) || !session.Publisher {
+	if !slices.Equal(session.Groups, []string{"Human Resources"}) || !session.Editor {
 		t.Errorf("groups %v, roles %v", session.Groups, session.Roles)
 	}
 }
@@ -219,7 +219,7 @@ func TestAuthnRefusesATokenWhoseRolesAreNotAListOfNames(t *testing.T) {
 	provider := newIdentityProvider(t)
 	authn := NewAuthn(context.Background(), provider.URL, "agent-registry", DefaultClaimNames)
 
-	_, err := authenticate(authn, provider.token(t, map[string]any{"roles": []any{map[string]any{"name": PublisherRole}}}))
+	_, err := authenticate(authn, provider.token(t, map[string]any{"roles": []any{map[string]any{"name": EditorRole}}}))
 	if !errors.Is(err, auth.ErrUnauthenticated) || !strings.Contains(err.Error(), "claim roles lists an object") {
 		t.Errorf("got %v, want unauthenticated, naming the claim and its shape", err)
 	}
@@ -235,12 +235,12 @@ func TestAuthnWarnsOnceAboutATokenWithoutTheRolesClaim(t *testing.T) {
 	authn := NewAuthn(context.Background(), provider.URL, "agent-registry", DefaultClaimNames)
 	token := provider.token(t, map[string]any{
 		"groups":       []string{"human-resources"},
-		"realm_access": map[string]any{"roles": []string{PublisherRole}},
+		"realm_access": map[string]any{"roles": []string{EditorRole}},
 	})
 
 	for range 2 {
-		if session, err := authenticate(authn, token); err != nil || session.Publisher {
-			t.Fatalf("got publisher %v, error %v: want a token accepted without role", session != nil && session.Publisher, err)
+		if session, err := authenticate(authn, token); err != nil || session.Editor {
+			t.Fatalf("got editor %v, error %v: want a token accepted without role", session != nil && session.Editor, err)
 		}
 	}
 
@@ -249,5 +249,28 @@ func TestAuthnWarnsOnceAboutATokenWithoutTheRolesClaim(t *testing.T) {
 	}
 	if !strings.Contains(logged.String(), "claim=roles") || strings.Contains(logged.String(), "groups claim") {
 		t.Errorf("want the roles claim named and no warning about the groups:\n%s", logged.String())
+	}
+}
+
+func TestAResourceAdminIsAlsoAResourceEditor(t *testing.T) {
+	authn := &Authn{claimNames: DefaultClaimNames}
+	cases := []struct {
+		role          string
+		editor, admin bool
+	}{
+		{EditorRole, true, false},
+		{AdminRole, true, true},
+		{"beta-tester-example-visibility", false, false},
+	}
+	for _, c := range cases {
+		t.Run(c.role, func(t *testing.T) {
+			session, err := authn.sessionFor(map[string]any{"roles": []any{c.role}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if session.Editor != c.editor || session.Admin != c.admin {
+				t.Errorf("editor %v, admin %v; want %v, %v", session.Editor, session.Admin, c.editor, c.admin)
+			}
+		})
 	}
 }

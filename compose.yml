@@ -12,7 +12,7 @@ services:
       - AGENT_REGISTRY_SERVER_ADDRESS=:8080
       # Every call carries a token of this OpenID Connect identity provider for the agent-registry audience
       # (AGENT_REGISTRY_OIDC_AUDIENCE, agent-registry by default): a person sees only the agents meant for their groups and roles; only the
-      # agent-publisher role changes the registry, apart from the company tools a resource-admin prepares.
+      # resource-editor role changes the registry, and only the resource-admin role reads its secrets.
       - AGENT_REGISTRY_OIDC_ISSUER
       - AGENT_REGISTRY_OIDC_AUDIENCE
       # Where the tokens carry the caller's groups and roles: the claims groups and roles by default.

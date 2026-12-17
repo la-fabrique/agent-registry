@@ -26,12 +26,12 @@ func TestClaimNamesOfRefusesANameNoTokenCanCarry(t *testing.T) {
 func TestNamesInReadsTheNestedClaimWhenTheWholeNameIsNotAListOfNames(t *testing.T) {
 	claims := map[string]any{
 		"access.roles": 3.0,
-		"access":       map[string]any{"roles": []any{PublisherRole}},
+		"access":       map[string]any{"roles": []any{EditorRole}},
 	}
 
 	names, carried, err := namesIn(claims, "access.roles")
 
-	if err != nil || !carried || !slices.Equal(names, []string{PublisherRole}) {
+	if err != nil || !carried || !slices.Equal(names, []string{EditorRole}) {
 		t.Errorf("got %v (carried: %v, error: %v)", names, carried, err)
 	}
 }

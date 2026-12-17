@@ -14,7 +14,7 @@
       {
         "id": "agentRegistry",
         "name": "Agent Registry",
-        "description": "Lists the company's agents and company tools, each agent to the teams and roles it is meant for",
+        "description": "Lists the company's agents and company tools, each agent visible to the teams and roles it names",
         "containers": [
           {
             "id": "registryApi",
@@ -111,7 +111,7 @@
       {
         "from": "agentFactory",
         "to": "identityProvider",
-        "description": "Gets a token with the agent-publisher role from",
+        "description": "Gets a token with the resource-editor role from",
         "technology": "OAuth 2.0 client credentials"
       },
       {
@@ -123,7 +123,7 @@
       {
         "from": "agentDeployer",
         "to": "identityProvider",
-        "description": "Gets a token with the agent-publisher role from",
+        "description": "Gets a token with the resource-editor role from",
         "technology": "OAuth 2.0 client credentials"
       },
       {
@@ -253,7 +253,7 @@
         {
           "from": "registryApi",
           "to": "registryDb",
-          "description": "Keeps the agents meant for Marie's groups and roles"
+          "description": "Keeps the agents visible to Marie's groups and roles"
         }
       ]
     }

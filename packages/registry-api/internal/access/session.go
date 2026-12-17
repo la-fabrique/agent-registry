@@ -1,6 +1,6 @@
 // Package access lets each caller of the registry see only the agents meant for their groups and their roles, and
-// lets only a publisher change the registry, apart from the company tools a resource admin prepares. The caller is the
-// person a token of the company's identity provider designates: the chat asks on their behalf.
+// lets only a resource editor change the registry. The caller is the person or the service a token of the company's
+// identity provider designates: the chat asks on a person's behalf.
 package access
 
 import (
@@ -15,22 +15,21 @@ import (
 	"github.com/agentregistry-dev/agentregistry/pkg/registry/auth"
 )
 
-// PublisherRole is the role of the services that declare, change and remove agents, and see all of
-// them.
-const PublisherRole = "agent-publisher"
+// EditorRole changes every resource of the registry and sees every agent.
+const EditorRole = "resource-editor"
 
-// ResourceAdminRole is the role of the people who prepare the company tools.
-const ResourceAdminRole = "resource-admin"
+// AdminRole holds the rights of EditorRole and reads the secrets too. It grants them by itself: not every identity
+// provider nests a role in another.
+const AdminRole = "resource-admin"
 
 // Session is the caller a valid token designates. Groups are the teams of the company the caller belongs to, Roles
 // what the caller may do on the platform.
 type Session struct {
-	Groups    []string
-	Roles     []string
-	Publisher bool
+	Groups []string
+	Roles  []string
+	Editor bool
+	Admin  bool
 }
-
-func (s *Session) preparesCompanyTools() bool { return slices.Contains(s.Roles, ResourceAdminRole) }
 
 // Principal carries no permission of agentregistry's own model: the hooks of this package decide.
 func (*Session) Principal() auth.Principal { return auth.Principal{} }
@@ -100,7 +99,8 @@ func (a *Authn) sessionFor(claims map[string]any) (*Session, error) {
 			slog.Warn("a valid token does not carry the roles claim: its caller holds no role", "claim", a.claimNames.Roles)
 		})
 	}
-	return &Session{Groups: groups, Roles: roles, Publisher: slices.Contains(roles, PublisherRole)}, nil
+	admin := slices.Contains(roles, AdminRole)
+	return &Session{Groups: groups, Roles: roles, Editor: admin || slices.Contains(roles, EditorRole), Admin: admin}, nil
 }
 
 // sessionOf is nil for a call that carries no session of this package.

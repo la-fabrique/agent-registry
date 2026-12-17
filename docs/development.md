@@ -19,7 +19,7 @@ In `packages/registry-api`:
 |---|---|
 | `cmd/registry-api/main.go` | starts agentregistry with our extensions (`registry.App`, `types.AppOptions`); `registry-api healthcheck <host:port>` is the container healthcheck (the image has no shell) |
 | `internal/access` | OpenID Connect authentication, per-kind authorizers, list filters by group and role, normalisation of the `groups` and `roles` annotations |
-| `internal/agentauth` | checks `la-fabrique.github.io/auth` and `audience`; refuses the former `ai-build.dev/` prefix |
+| `internal/agentauth` | checks `la-fabrique.github.io/auth` and `audience` |
 | `internal/opening` | checks `la-fabrique.github.io/opening-message` |
 | `internal/companytool` | the `CompanyTool` kind, its table `fabrique.company_tools` (migrations embedded) and its routes |
 | `internal/external` | the `External` runtime: runs nothing, publishes the address a deployment gives |
@@ -71,8 +71,8 @@ Any OpenID Connect (OAuth 2.0) identity provider works when it provides:
 - **signed tokens** (JWT) whose `iss` is the issuer and whose `aud` holds the audience, not expired, signed with an
   asymmetric algorithm (RS, ES, PS or EdDSA), whatever the discovery lists for ID tokens;
 - **the groups claim**: the teams of the caller, a list of names;
-- **the roles claim**: what the caller may do, a list of names among those of the platform (`agent-publisher`,
-  `resource-admin`…). Without it nobody can write.
+- **the roles claim**: the roles of the caller, a list of names. `resource-editor` and `resource-admin` are rights
+  in the registry, without them nobody can write; any role may also be named by an agent to say who sees it.
 
 A claim is named as it appears in the token, or by a path separated by dots when it is nested
 (`access.roles`); a name with an empty part (`access..roles`) stops the registry at start. A token without the claim
@@ -82,36 +82,55 @@ does not carry it. A claim holds a list of names, or a single name as a string, 
 The development stack sets `AGENT_REGISTRY_OIDC_ROLES_CLAIM=realm_access.roles` (`compose.dev.yml`): its provider
 nests the roles.
 
-## Who sees what (development realm `agents`)
+## Who sees what
 
-Each person signs in with their username as password, through the public client `company-tools-cli` (password grant,
-scope `agent-registry`); services use the client `agent-publisher` (secret `agent-publisher-dev-secret`, client
-credentials, scope `agent-registry`).
+Every call carries a valid token for the `agent-registry` audience, otherwise 401. Two things then decide: the
+caller's **right**, a role the registry knows, and the **visibility** of each agent, its annotations. *Audience*
+always means the `aud` of an OAuth 2.0 token, never who sees an agent.
+
+### Rights
+
+| Caller's role | Agents and their deployments | Other resources (company tools, MCP servers, runtimes…) | Secrets |
+|---|---|---|---|
+| none of the two | reads those visible to them | reads | no |
+| `resource-editor` | reads, applies and deletes all | reads, applies and deletes | no |
+| `resource-admin` | reads, applies and deletes all | reads, applies and deletes | reads, applies and deletes |
+
+A change without the right answers 403 (in `/v0/apply`, a `failed` result). `resource-admin` holds the rights of
+`resource-editor` even when the identity provider does not nest one role in the other.
+
+### Visibility of an agent
+
+| Annotation of the agent | Without it | With it |
+|---|---|---|
+| `la-fabrique.github.io/groups` | everyone | only a member of one of these groups |
+| `la-fabrique.github.io/roles` | no restriction | only a holder of one of these roles |
+
+When the agent carries both, the caller must pass both. An agent not visible to the caller is left out of the
+lists and answers 404, so that its name is not disclosed. These annotations give no right: any role may be named, and
+the registry does not need to know it.
+
+### Development accounts (realm `agents`)
+
+| Caller | Group | Role | `welcome` (everyone) | `leave` (`human-resources`) | `leave-v2` (role `beta-tester-example-visibility`) |
+|---|---|---|---|---|---|
+| `marie` | `human-resources` | none | sees | sees | does not see |
+| `paul` | `human-resources` | `beta-tester-example-visibility` | sees | sees | sees |
+| `julie` | `sales` | `beta-tester-example-visibility` | sees | does not see | sees |
+| `jean` | `it` | `resource-admin` | sees | sees | sees |
+| client `agent-deployer` | | `resource-editor` | sees | sees | sees |
+
+`beta-tester-example-visibility` is only an example of a role naming who sees an agent; `resource-editor` and `resource-admin` are the
+names the registry reads.
+
+A person signs in with their username as password, through the public client `company-tools-cli` (password grant);
+a service, through the client `agent-deployer` (secret `agent-deployer-dev-secret`, client credentials). Both ask for
+the scope `agent-registry`, which puts `aud: agent-registry` in the token:
 
 ```sh
 curl -s localhost:8180/realms/agents/protocol/openid-connect/token -d grant_type=password \
   -d client_id=company-tools-cli -d username=marie -d password=marie -d scope=agent-registry | jq -r .access_token
 ```
-
-| Caller | Group | Role | In the registry |
-|---|---|---|---|
-| `marie` | `human-resources` | none | reads the agents for everyone or for `human-resources` |
-| `paul` | `human-resources` | `agent-editor` | as Marie, plus the agents reserved for `agent-editor` |
-| `julie` | `sales` | `agent-editor` | the agents for everyone or `sales`, plus those reserved for `agent-editor` |
-| `jean` | `it` | `resource-admin` | the agents for everyone or `it`; applies and deletes the company tools |
-| `alice` | `it` | `platform-admin` | as Paul and Jean together (composite role); no right of its own in the registry |
-| client `agent-publisher` | | `agent-publisher` | sees, applies and deletes everything, secrets included |
-
-Rules:
-
-- every call carries a valid token of the realm for the `agent-registry` audience, otherwise 401; its `groups` and
-  `realm_access.roles` claims (client scope `agent-registry`) only give the caller's groups and roles;
-- an `Agent`, and the `Deployment` of an agent, are listed and read only by a member of one of the groups of
-  `la-fabrique.github.io/groups` (everyone without it) who, when the agent carries `la-fabrique.github.io/roles`, holds
-  one of these roles; a hidden agent answers 404;
-- applying and deleting need `agent-publisher` (403 otherwise; in `/v0/apply`, a `failed` result), except the
-  `CompanyTool` resources, which `resource-admin` also applies and deletes;
-- `Secret` resources are for `agent-publisher` only.
 
 ## Resources
 
@@ -128,9 +147,8 @@ first; the answer is 200 even when the document is refused, see `results[].statu
 | `la-fabrique.github.io/auth` | `static` (token kept in the vault by whoever runs the agent) or `oidc` |
 | `la-fabrique.github.io/audience` | required with `auth: oidc`, refused otherwise |
 | `la-fabrique.github.io/opening-message` | the message the chat sends to open a conversation; empty is refused |
-| `ai-build.dev/*` | the former prefix: refused, with the key to use instead |
 
-Other annotations (`published-by`, `person-audience`…) are stored as they are and read by the callers.
+Other annotations are stored as they are.
 
 ### The `External` runtime
 
@@ -163,18 +181,16 @@ A `CompanyTool` is a tool the IT prepares for some teams (table `fabrique.compan
 | `spec.description` | required: what the tool does |
 | `spec.title` | required when a toolset is given |
 | `spec.toolset` | one Docker Agent toolset, kept as written; `type` required |
-| annotation `la-fabrique.github.io/groups` | the teams that may build an agent with it, read by the factory |
+| annotation `la-fabrique.github.io/groups` | the teams the tool is for |
 | label `la-fabrique.github.io/tool-state` | `requested`, `being-built` or `refused`: a requested tool, without a toolset |
 | annotation `la-fabrique.github.io/needed-by` | the agents waiting for a requested tool |
 
-The registry does not filter the company tools by group: every signed-in caller reads them, the factory keeps those of
-the creator's teams.
+The registry does not filter the company tools by group: every signed-in caller reads them.
 
 ## Callers
 
 | Caller | Token | Calls |
 |---|---|---|
-| [Agent Chat](https://github.com/la-fabrique/agent-chat) | the person's, exchanged for the `agent-registry` scope | reads the ready deployments and the agents |
-| [Agent Factory](https://github.com/la-fabrique/agent-factory) (factory-api) | its client, `agent-publisher` | reads the company tools and the published agents, applies the requested tools |
-| the agent deployer | its client, `agent-publisher` | applies and deletes the `Agent` and `Deployment` of each published agent |
-| the IT | the person's, `resource-admin` | applies and deletes the company tools |
+| [Agent Chat](https://github.com/la-fabrique/agent-chat) | the person's, for the `agent-registry` audience | reads the ready deployments and the agents |
+| a service that publishes agents (Agent Factory, an agent deployer) | its own, with `resource-editor` | applies and deletes agents, deployments and company tools |
+| the IT | the person's, with `resource-admin` | prepares the company tools |

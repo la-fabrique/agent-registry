@@ -60,22 +60,20 @@ type Rules struct {
 
 func NewRules(db *pgxpool.Pool) *Rules { return &Rules{db: db} }
 
-// Authorizers gate every kind: a publisher does anything; anyone else lists and reads, and reads an agent or its
-// deployment only if it is meant for them. A resource admin also declares and removes the company tools, and nothing
-// else. Secrets are for publishers only: the chat never needs them, and even without their values their names tell
-// what the platform holds.
+// Authorizers gate every kind: a resource editor changes and reads anything; anyone else lists and reads, and reads an
+// agent or its deployment only if it is meant for them. Secrets are for resource admins only: no caller needs them,
+// and even without their values their names tell what the platform holds.
 func (r *Rules) Authorizers() map[string]types.Authorizer {
 	authorizers := map[string]types.Authorizer{}
 	for _, kind := range []string{
 		v1alpha1.KindMCPServer, v1alpha1.KindSkill, v1alpha1.KindPlugin, v1alpha1.KindPrompt,
-		v1alpha1.KindRuntime, v1alpha1.KindModel,
+		v1alpha1.KindRuntime, v1alpha1.KindModel, companytool.Kind,
 	} {
 		authorizers[kind] = r.authorizer("")
 	}
-	authorizers[companytool.Kind] = companyTools(r.authorizer(""))
 	authorizers[v1alpha1.KindAgent] = r.authorizer(agentVisibility)
 	authorizers[v1alpha1.KindDeployment] = r.authorizer(deploymentVisibility)
-	authorizers[v1alpha1.KindSecret] = publishersOnly
+	authorizers[v1alpha1.KindSecret] = adminsOnly
 	return authorizers
 }
 
@@ -84,40 +82,30 @@ func (r *Rules) ListFilters() map[string]types.ListFilter {
 	return map[string]types.ListFilter{
 		v1alpha1.KindAgent:      listFilter(agentListFilter),
 		v1alpha1.KindDeployment: listFilter(deploymentListFilter),
-		v1alpha1.KindSecret:     publishersOnlyList,
+		v1alpha1.KindSecret:     adminsOnlyList,
 	}
 }
 
-func publishersOnly(ctx context.Context, _ types.AuthorizeInput) error {
+func adminsOnly(ctx context.Context, _ types.AuthorizeInput) error {
 	session := sessionOf(ctx)
 	switch {
 	case session == nil:
 		return huma.Error401Unauthorized("sign in to use the agent registry")
-	case !session.Publisher:
-		return huma.Error403Forbidden("only an agent publisher reads the agent registry's secrets")
+	case !session.Admin:
+		return huma.Error403Forbidden("only a resource admin reads the agent registry's secrets")
 	}
 	return nil
 }
 
-func publishersOnlyList(ctx context.Context, _ types.AuthorizeInput) (string, []any, error) {
+func adminsOnlyList(ctx context.Context, _ types.AuthorizeInput) (string, []any, error) {
 	session := sessionOf(ctx)
 	switch {
 	case session == nil:
 		return "", nil, auth.ErrUnauthenticated
-	case !session.Publisher:
+	case !session.Admin:
 		return "", nil, auth.ErrForbidden
 	}
 	return "", nil, nil
-}
-
-// companyTools lets a resource admin do anything on this one kind; anyone else follows the common rule.
-func companyTools(common types.Authorizer) types.Authorizer {
-	return func(ctx context.Context, in types.AuthorizeInput) error {
-		if session := sessionOf(ctx); session != nil && session.preparesCompanyTools() {
-			return nil
-		}
-		return common(ctx, in)
-	}
 }
 
 func (r *Rules) authorizer(visibility string) types.Authorizer {
@@ -126,10 +114,10 @@ func (r *Rules) authorizer(visibility string) types.Authorizer {
 		switch {
 		case session == nil:
 			return huma.Error401Unauthorized("sign in to use the agent registry")
-		case session.Publisher || in.Verb == "list":
+		case session.Editor || in.Verb == "list":
 			return nil
 		case in.Verb != "get":
-			return huma.Error403Forbidden("only an agent publisher changes the agent registry")
+			return huma.Error403Forbidden("only a resource editor changes the agent registry")
 		case visibility == "":
 			return nil
 		}
@@ -166,7 +154,7 @@ func listFilter(filter string) types.ListFilter {
 		switch {
 		case session == nil:
 			return "", nil, huma.Error401Unauthorized("sign in to use the agent registry")
-		case session.Publisher:
+		case session.Editor:
 			return "", nil, nil
 		}
 		return filter, []any{session.Groups, session.Roles}, nil

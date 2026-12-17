@@ -17,12 +17,12 @@ import (
 	"time"
 )
 
-// Users and clients of dev/keycloak/realm-agents.json.
+// Users and clients of packages/iam-keycloak/realm-agents.json.
 const (
-	publisherClient = "agent-publisher"
-	publisherSecret = "agent-publisher-dev-secret"
-	personClient    = "company-tools-cli"
-	registryScope   = "agent-registry"
+	deployerClient = "agent-deployer"
+	deployerSecret = "agent-deployer-dev-secret"
+	personClient   = "company-tools-cli"
+	registryScope  = "agent-registry"
 )
 
 func registryURL() string { return env("AGENT_REGISTRY_URL", "http://localhost:12122") }
@@ -51,9 +51,9 @@ type caller struct {
 	token string
 }
 
-func publisher(t *testing.T) caller {
+func deployer(t *testing.T) caller {
 	return caller{t, token(t, url.Values{
-		"grant_type": {"client_credentials"}, "client_id": {publisherClient}, "client_secret": {publisherSecret},
+		"grant_type": {"client_credentials"}, "client_id": {deployerClient}, "client_secret": {deployerSecret},
 		"scope": {registryScope},
 	})}
 }

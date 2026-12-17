@@ -21,8 +21,6 @@ func TestCheck(t *testing.T) {
 		{"empty mode", map[string]string{AuthAnnotation: ""}, false},
 		{"audience with a fixed token", map[string]string{AuthAnnotation: "static", AudienceAnnotation: "payroll"}, false},
 		{"audience alone", map[string]string{AudienceAnnotation: "payroll"}, false},
-		{"former auth key", map[string]string{"ai-build.dev/auth": "static"}, false},
-		{"former key next to the current ones", map[string]string{AuthAnnotation: "static", "ai-build.dev/auth": "static"}, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

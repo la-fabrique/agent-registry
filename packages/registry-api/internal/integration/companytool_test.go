@@ -23,28 +23,24 @@ func TestAResourceAdminPreparesAndWithdrawsACompanyTool(t *testing.T) {
 	if status := jean.delete("/v0/companytools/" + name + "/latest"); status != http.StatusNoContent {
 		t.Fatalf("the resource admin withdraws the company tool with status %d, expected 204", status)
 	}
-	if slices.Contains(publisher(t).names("/v0/companytools"), name) {
+	if slices.Contains(deployer(t).names("/v0/companytools"), name) {
 		t.Error("the withdrawn company tool is still listed")
 	}
 }
 
-func TestAResourceAdminChangesTheCompanyToolsOnly(t *testing.T) {
-	person(t, "jean").mustRefuse(agentDocument(unique("jean-agent"), nil), "only an agent publisher changes the agent registry")
-}
-
-func TestOnlyAResourceAdminOrAPublisherChangesTheCompanyTools(t *testing.T) {
+func TestOnlyAResourceEditorChangesTheCompanyTools(t *testing.T) {
 	name := unique("payroll-data")
-	person(t, "paul").mustRefuse(companyToolDocument(name, "Payroll data", "mcp", nil), "only an agent publisher changes the agent registry")
-	publisher(t).mustApply(companyToolDocument(name, "Payroll data", "mcp", nil))
+	person(t, "paul").mustRefuse(companyToolDocument(name, "Payroll data", "mcp", nil), "only a resource editor changes the agent registry")
+	deployer(t).mustApply(companyToolDocument(name, "Payroll data", "mcp", nil))
 	if status := person(t, "marie").delete("/v0/companytools/" + name + "/latest"); status != http.StatusForbidden {
 		t.Errorf("marie withdraws a company tool with status %d, expected 403", status)
 	}
 }
 
 func TestARequestedCompanyToolHasNoToolset(t *testing.T) {
-	publisher := publisher(t)
+	deployer := deployer(t)
 	name := unique("expense-reports")
-	publisher.mustApply(apiVersion + "kind: CompanyTool\nmetadata:\n  name: " + name + `
+	deployer.mustApply(apiVersion + "kind: CompanyTool\nmetadata:\n  name: " + name + `
   labels:
     la-fabrique.github.io/tool-state: requested
   annotations:
@@ -53,7 +49,7 @@ spec:
   description: Reads the expense reports of a team.
 `)
 
-	status, data := publisher.get("/v0/companytools/" + name + "/latest")
+	status, data := deployer.get("/v0/companytools/" + name + "/latest")
 	if status != http.StatusOK {
 		t.Fatalf("read the requested tool: status %d", status)
 	}

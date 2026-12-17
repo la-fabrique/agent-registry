@@ -6,40 +6,20 @@
   "roles": {
     "realm": [
       {
-        "name": "agent-editor",
-        "description": "Uses the assistant and the factory: creates, evaluates, publishes and deletes agents"
+        "name": "beta-tester-example-visibility",
+        "description": "Example of a role naming an audience: an agent reserved for it is seen only by its holders; it gives no right in the agent registry"
+      },
+      {
+        "name": "resource-editor",
+        "description": "Changes every resource of the agent registry and sees every agent"
       },
       {
         "name": "resource-admin",
-        "description": "Prepares the company tools: declares and withdraws them, chooses their teams, enters their access"
-      },
-      {
-        "name": "platform-admin",
-        "description": "Maintains the platform; holds the rights of an agent editor and of a resource admin",
-        "composite": true,
-        "composites": {
-          "realm": [
-            "agent-editor",
-            "resource-admin"
-          ]
-        }
-      },
-      {
-        "name": "agent-publisher",
-        "description": "For services only: declares, changes and removes agents in the agent registry, and sees all of them"
+        "description": "Changes every resource of the agent registry, sees every agent and reads the secrets"
       }
     ]
   },
   "groups": [
-    {
-      "name": "executive-committee",
-      "path": "/executive-committee",
-      "attributes": {
-        "displayName": [
-          "Executive committee"
-        ]
-      }
-    },
     {
       "name": "human-resources",
       "path": "/human-resources",
@@ -55,15 +35,6 @@
       "attributes": {
         "displayName": [
           "IT"
-        ]
-      }
-    },
-    {
-      "name": "payroll-managers",
-      "path": "/payroll-managers",
-      "attributes": {
-        "displayName": [
-          "Payroll managers"
         ]
       }
     },
@@ -135,7 +106,7 @@
         "/human-resources"
       ],
       "realmRoles": [
-        "agent-editor"
+        "beta-tester-example-visibility"
       ]
     },
     {
@@ -156,48 +127,27 @@
         "/sales"
       ],
       "realmRoles": [
-        "agent-editor"
+        "beta-tester-example-visibility"
       ]
     },
     {
-      "username": "alice",
+      "username": "service-account-agent-deployer",
       "enabled": true,
-      "email": "alice@example.com",
-      "emailVerified": true,
-      "firstName": "Alice",
-      "lastName": "Admin",
-      "credentials": [
-        {
-          "type": "password",
-          "value": "alice",
-          "temporary": false
-        }
-      ],
-      "groups": [
-        "/it"
-      ],
+      "serviceAccountClientId": "agent-deployer",
       "realmRoles": [
-        "platform-admin"
-      ]
-    },
-    {
-      "username": "service-account-agent-publisher",
-      "enabled": true,
-      "serviceAccountClientId": "agent-publisher",
-      "realmRoles": [
-        "agent-publisher"
+        "resource-editor"
       ]
     }
   ],
   "clients": [
     {
-      "clientId": "agent-publisher",
-      "name": "agent-publisher",
-      "description": "The company's pipelines that declare agents and runtimes in the agent registry: service account with the agent-publisher role.",
+      "clientId": "agent-deployer",
+      "name": "agent-deployer",
+      "description": "A service that declares agents and their deployments in the agent registry: service account with the resource-editor role.",
       "enabled": true,
       "publicClient": false,
       "clientAuthenticatorType": "client-secret",
-      "secret": "agent-publisher-dev-secret",
+      "secret": "agent-deployer-dev-secret",
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "implicitFlowEnabled": false,
