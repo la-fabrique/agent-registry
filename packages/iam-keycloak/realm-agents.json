@@ -6,7 +6,7 @@
   "roles": {
     "realm": [
       {
-        "name": "beta-tester-example-audience",
+        "name": "beta-tester-example-visibility",
         "description": "Example of a role naming an audience: an agent reserved for it is seen only by its holders; it gives no right in the agent registry"
       },
       {
@@ -106,7 +106,7 @@
         "/human-resources"
       ],
       "realmRoles": [
-        "beta-tester-example-audience"
+        "beta-tester-example-visibility"
       ]
     },
     {
@@ -127,7 +127,7 @@
         "/sales"
       ],
       "realmRoles": [
-        "beta-tester-example-audience"
+        "beta-tester-example-visibility"
       ]
     },
     {

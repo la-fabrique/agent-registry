@@ -82,34 +82,55 @@ does not carry it. A claim holds a list of names, or a single name as a string, 
 The development stack sets `AGENT_REGISTRY_OIDC_ROLES_CLAIM=realm_access.roles` (`compose.dev.yml`): its provider
 nests the roles.
 
-## Who sees what (development realm `agents`)
+## Who sees what
 
-A person signs in with their username as password, through the public client `company-tools-cli` (password grant,
-scope `agent-registry`); a service uses the client `agent-deployer` (secret `agent-deployer-dev-secret`, client
-credentials, scope `agent-registry`).
+Every call carries a valid token for the `agent-registry` audience, otherwise 401. Two things then decide: the
+caller's **right**, a role the registry knows, and the **visibility** of each agent, its annotations. *Audience*
+always means the `aud` of an OAuth 2.0 token, never who sees an agent.
+
+### Rights
+
+| Caller's role | Agents and their deployments | Other resources (company tools, MCP servers, runtimes…) | Secrets |
+|---|---|---|---|
+| none of the two | reads those visible to them | reads | no |
+| `resource-editor` | reads, applies and deletes all | reads, applies and deletes | no |
+| `resource-admin` | reads, applies and deletes all | reads, applies and deletes | reads, applies and deletes |
+
+A change without the right answers 403 (in `/v0/apply`, a `failed` result). `resource-admin` holds the rights of
+`resource-editor` even when the identity provider does not nest one role in the other.
+
+### Visibility of an agent
+
+| Annotation of the agent | Without it | With it |
+|---|---|---|
+| `la-fabrique.github.io/groups` | everyone | only a member of one of these groups |
+| `la-fabrique.github.io/roles` | no restriction | only a holder of one of these roles |
+
+When the agent carries both, the caller must pass both. An agent not visible to the caller is left out of the
+lists and answers 404, so that its name is not disclosed. These annotations give no right: any role may be named, and
+the registry does not need to know it.
+
+### Development accounts (realm `agents`)
+
+| Caller | Group | Role | `welcome` (everyone) | `leave` (`human-resources`) | `leave-v2` (role `beta-tester-example-visibility`) |
+|---|---|---|---|---|---|
+| `marie` | `human-resources` | none | sees | sees | does not see |
+| `paul` | `human-resources` | `beta-tester-example-visibility` | sees | sees | sees |
+| `julie` | `sales` | `beta-tester-example-visibility` | sees | does not see | sees |
+| `jean` | `it` | `resource-admin` | sees | sees | sees |
+| client `agent-deployer` | | `resource-editor` | sees | sees | sees |
+
+`beta-tester-example-visibility` is only an example of a role naming who sees an agent; `resource-editor` and `resource-admin` are the
+names the registry reads.
+
+A person signs in with their username as password, through the public client `company-tools-cli` (password grant);
+a service, through the client `agent-deployer` (secret `agent-deployer-dev-secret`, client credentials). Both ask for
+the scope `agent-registry`, which puts `aud: agent-registry` in the token:
 
 ```sh
 curl -s localhost:8180/realms/agents/protocol/openid-connect/token -d grant_type=password \
   -d client_id=company-tools-cli -d username=marie -d password=marie -d scope=agent-registry | jq -r .access_token
 ```
-
-| Caller | Group | Role | In the registry |
-|---|---|---|---|
-| `marie` | `human-resources` | none | reads the agents for everyone or for `human-resources` |
-| `paul` | `human-resources` | `beta-tester-example-audience` | as Marie, plus the agents reserved for `beta-tester-example-audience` |
-| `julie` | `sales` | `beta-tester-example-audience` | the agents for everyone or `sales`, plus those reserved for `beta-tester-example-audience` |
-| `jean` | `it` | `resource-admin` | sees, applies and deletes everything, secrets included |
-| client `agent-deployer` | | `resource-editor` | sees, applies and deletes everything, secrets excepted |
-
-Rules:
-
-- every call carries a valid token for the `agent-registry` audience, otherwise 401;
-- **rights**: `resource-editor` applies and deletes every resource and sees every agent; `resource-admin` does the
-  same and reads the `Secret` resources too, without the provider having to nest one role in the other. Anyone else
-  only reads: a change answers 403 (in `/v0/apply`, a `failed` result);
-- **audience**: an `Agent`, and its `Deployment`, are listed and read only by a member of one of the groups of
-  `la-fabrique.github.io/groups` (everyone without it) who, when the agent carries `la-fabrique.github.io/roles`, holds
-  one of these roles. A hidden agent answers 404. These annotations give no right.
 
 ## Resources
 

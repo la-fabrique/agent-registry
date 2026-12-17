@@ -80,5 +80,7 @@ None for now.
 | Requested company tool | A `CompanyTool` without a toolset, labelled with its state, waiting to be prepared by the IT. |
 | External runtime | The registry's runtime that starts nothing and publishes the address a deployment gives. |
 | Group | A team of the company, a group of the identity provider: says which agents and company tools concern a person. |
-| Role | A right on the platform, a role of the identity provider named `<entity>-<level>`; a service holds a role of its own. An agent may also name roles as its audience. |
+| Role | A right on the platform, a role of the identity provider named `<entity>-<level>`; a service holds a role of its own. An agent may also name roles in its visibility. |
+| Visibility | Who sees an agent in the catalog: its annotations `groups` and `roles`. Gives no right. |
+| Audience | Only the `aud` of an OAuth 2.0 token: whom the token is meant for, such as `agent-registry`. Never who sees an agent. |
 | Resource | Anything the agent registry stores: an agent, a deployment, an MCP server, a company tool… |

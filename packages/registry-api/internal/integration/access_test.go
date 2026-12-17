@@ -34,7 +34,7 @@ func TestAnAgentIsListedOnlyToTheGroupsAndRolesItIsMeantFor(t *testing.T) {
 	forBetaTesters := unique("leave-v2")
 	deployer.mustApply(agentDocument(forHR, map[string]string{"groups": "human-resources"}))
 	deployer.mustApply(agentDocument(forEveryone, nil))
-	deployer.mustApply(agentDocument(forBetaTesters, map[string]string{"roles": "beta-tester-example-audience"}))
+	deployer.mustApply(agentDocument(forBetaTesters, map[string]string{"roles": "beta-tester-example-visibility"}))
 
 	cases := []struct {
 		who          string

@@ -260,7 +260,7 @@ func TestAResourceAdminIsAlsoAResourceEditor(t *testing.T) {
 	}{
 		{EditorRole, true, false},
 		{AdminRole, true, true},
-		{"beta-tester-example-audience", false, false},
+		{"beta-tester-example-visibility", false, false},
 	}
 	for _, c := range cases {
 		t.Run(c.role, func(t *testing.T) {
