@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Agent Registry · The catalog of your company's AI agents and tools</title>
-    <meta name="description" content="Open-source, self-hosted catalog that says which AI agents your company has, where they answer and who may see them. One HTTP API, behind your OAuth 2.0 server. It runs no agent.">
+    <meta name="description" content="Open-source, self-hosted catalog that says which AI agents your company has, where they answer and who may see them. One HTTP API, behind your identity provider. It runs no agent.">
     <meta name="keywords" content="agent registry, AI agent catalog, agent discovery, enterprise AI agents, AG-UI, OAuth 2.0, OpenID Connect, MCP, company tools, self-hosted, open source">
     <meta name="theme-color" content="#2d3c4b">
     <link rel="canonical" href="https://la-fabrique.github.io/agent-registry/">
@@ -13,7 +13,7 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Agent Registry">
     <meta property="og:title" content="Agent Registry · Which agents exist, where they answer, who may see them">
-    <meta property="og:description" content="Open-source catalog of your company's AI agents and tools: one HTTP API, behind your OAuth 2.0 server. It runs no agent.">
+    <meta property="og:description" content="Open-source catalog of your company's AI agents and tools: one HTTP API, behind your identity provider. It runs no agent.">
     <meta property="og:url" content="https://la-fabrique.github.io/agent-registry/">
     <meta property="og:image" content="https://la-fabrique.github.io/agent-registry/assets/social-preview.png">
     <meta property="og:image:width" content="1280">
@@ -21,7 +21,7 @@
     <meta property="og:image:alt" content="Agent Registry: which agents exist, where they answer, who may see them">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Agent Registry · Which agents exist, where they answer, who may see them">
-    <meta name="twitter:description" content="Open-source catalog of your company's AI agents and tools, behind your own OAuth 2.0 server. It runs no agent.">
+    <meta name="twitter:description" content="Open-source catalog of your company's AI agents and tools, behind your own identity provider. It runs no agent.">
     <meta name="twitter:image" content="https://la-fabrique.github.io/agent-registry/assets/social-preview.png">
 
     <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -33,7 +33,7 @@
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "Agent Registry",
-        "description": "Open-source, self-hosted catalog that says which AI agents a company has, where they answer and who may see them, and which tools the IT prepared for agents. Behind an OAuth 2.0 server. It runs no agent.",
+        "description": "Open-source, self-hosted catalog that says which AI agents a company has, where they answer and who may see them, and which tools the IT prepared for agents. Behind an OpenID Connect identity provider. It runs no agent.",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Linux (container image, linux/amd64)",
         "license": "https://www.apache.org/licenses/LICENSE-2.0",
@@ -45,7 +45,7 @@
         },
         "url": "https://la-fabrique.github.io/agent-registry/",
         "sameAs": "https://github.com/la-fabrique/agent-registry",
-        "softwareRequirements": "PostgreSQL and an OAuth 2.0 server",
+        "softwareRequirements": "PostgreSQL and an OpenID Connect identity provider",
         "featureList": "Agents declared with their AG-UI endpoint and the address they answer at; agents listed by group and role, hidden agents answer 404; company tools declared by the IT; wrong declarations refused when applied",
         "image": "https://la-fabrique.github.io/agent-registry/assets/social-preview.png",
         "author": {
@@ -78,10 +78,10 @@
             },
             {
                 "@type": "Question",
-                "name": "Which authorization server can I use?",
+                "name": "Which identity provider can I use?",
                 "acceptedAnswer": {
                     "@type": "Answer",
-                    "text": "An OAuth 2.0 server that issues signed tokens carrying the caller's groups and roles. Keycloak is the one we test with."
+                    "text": "Any OpenID Connect (OAuth 2.0) identity provider: it publishes its signing keys through discovery and issues signed tokens for the registry's audience, carrying the caller's groups and roles in claims whose names you configure."
                 }
             },
             {
@@ -125,12 +125,12 @@
                     <p class="pill">Open source · in development</p>
                     <h1>Which agents exist.<br>Where they answer.<br><span class="gradient">Who may see them.</span></h1>
                     <p class="lead">Agent Registry is the catalog of your company's AI agents and of the tools they may
-                        use: one HTTP API, behind your OAuth 2.0 server. It runs no agent.</p>
+                        use: one HTTP API, behind your identity provider. It runs no agent.</p>
                     <div class="hero__actions">
                         <a class="button" href="#quickstart">Run it</a>
                         <a class="button button--ghost" href="https://github.com/la-fabrique/agent-registry">View the code</a>
                     </div>
-                    <p class="hero__meta">Apache-2.0 · OAuth 2.0 · AG-UI · MCP</p>
+                    <p class="hero__meta">Apache-2.0 · OpenID Connect · AG-UI · MCP</p>
                 </div>
                 <figure class="trace">
                     <figcaption>One request, three callers</figcaption>
@@ -229,9 +229,9 @@ spec:
         <section class="section" id="architecture">
             <div class="container">
                 <p class="eyebrow">Architecture</p>
-                <h2>One container, one database, your OAuth 2.0 server</h2>
+                <h2>One container, one database, your identity provider</h2>
                 <figure class="diagram">
-                    <img src="assets/architecture.svg" width="1200" height="700" loading="lazy" alt="Inside your infrastructure: the agent registry, its PostgreSQL database and your OAuth 2.0 server. The IT applies company tools; Agent Factory reads them and writes the requested ones; the agent deployers apply each agent and its address; Agent Chat reads the agents offered to a person, then calls each agent directly over AG-UI, without going through the registry.">
+                    <img src="assets/architecture.svg" width="1200" height="700" loading="lazy" alt="Inside your infrastructure: the agent registry, its PostgreSQL database and your identity provider. The IT applies company tools; Agent Factory reads them and writes the requested ones; the agent deployers apply each agent and its address; Agent Chat reads the agents offered to a person, then calls each agent directly over AG-UI, without going through the registry.">
                 </figure>               
             </div>
         </section>
@@ -278,7 +278,8 @@ spec:
                     <div>
                         <p class="eyebrow">Quickstart</p>
                         <h2>Run the image</h2>
-                        <p class="lead">Give it a PostgreSQL database and the issuer of your OAuth 2.0 server. The API
+                        <p class="lead">Give it a PostgreSQL database, the issuer of your OpenID Connect identity provider and the
+                            claim its tokens list the roles in (<code>realm_access.roles</code> behind Keycloak). The API
                             answers on port 8080.</p>
                         <p class="muted small">Everything else is in the
                         <a href="https://github.com/la-fabrique/agent-registry/blob/main/docs/development.md">developer guide</a>.</p>
@@ -288,6 +289,7 @@ spec:
 <pre><code>docker run -p 8080:8080 \
   -e AGENT_REGISTRY_DATABASE_URL=postgres://… \
   -e AGENT_REGISTRY_OIDC_ISSUER=https://… \
+  -e AGENT_REGISTRY_OIDC_ROLES_CLAIM=roles \
   ghcr.io/la-fabrique/agent-registry/registry-api:main</code></pre>
                     </figure>
                 </div>
@@ -300,7 +302,7 @@ spec:
                 <h2 class="center">Questions, answered</h2>
                 <details><summary>What is Agent Registry?</summary><p>An open-source, self-hosted catalog of a company's AI agents and of the tools they may be built with. It says which agents exist, where they answer, and who may see them.</p></details>
                 <details><summary>Does it run or call agents?</summary><p>No. Agents run where the company chooses, and whoever runs one declares its address. A client reads that address in the registry and calls the agent directly.</p></details>
-                <details><summary>Which authorization server can I use?</summary><p>An OAuth 2.0 server that issues signed tokens carrying the caller's groups and roles. Keycloak is the one we test with.</p></details>
+                <details><summary>Which identity provider can I use?</summary><p>Any OpenID Connect (OAuth 2.0) identity provider: it publishes its signing keys through discovery and issues signed tokens for the registry's audience, carrying the caller's groups and roles in claims whose names you configure.</p></details>
                 <details><summary>Can I use it today?</summary><p>To try it, yes. It is not production-ready yet: the API will change.</p></details>
             </div>
         </section>

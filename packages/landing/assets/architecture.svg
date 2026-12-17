@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="t d">
   <title id="t">Agent Registry in its landscape</title>
-  <desc id="d">Inside your infrastructure, the agent registry keeps the agents, their addresses and the company tools in its PostgreSQL database and checks every caller's token against the keys of your OAuth 2.0 server. The IT applies company tools; Agent Factory reads them and writes the requested ones; the agent deployers apply each agent and its address; Agent Chat reads the agents offered to a person. Agents run elsewhere: the chat calls them directly over AG-UI, at the address read in the registry, which never calls them itself.</desc>
+  <desc id="d">Inside your infrastructure, the agent registry keeps the agents, their addresses and the company tools in its PostgreSQL database and checks every caller's token against the keys of your identity provider. The IT applies company tools; Agent Factory reads them and writes the requested ones; the agent deployers apply each agent and its address; Agent Chat reads the agents offered to a person. Agents run elsewhere: the chat calls them directly over AG-UI, at the address read in the registry, which never calls them itself.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#1a242e"/><stop offset="1" stop-color="#2d3c4b"/>
@@ -55,7 +55,7 @@
     <text x="480" y="512" text-anchor="middle" font-size="12" fill="#a9b6c2">company tools</text>
 
     <rect x="590" y="436" width="140" height="92" rx="12" fill="#223040" stroke="#34475a" stroke-width="2"/>
-    <text x="660" y="474" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">OAuth 2.0 server</text>
+    <text x="660" y="474" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Identity provider</text>
     <text x="660" y="496" text-anchor="middle" font-size="12" fill="#a9b6c2">users, groups,</text>
     <text x="660" y="512" text-anchor="middle" font-size="12" fill="#a9b6c2">roles</text>
 

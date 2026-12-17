@@ -1,24 +1,25 @@
 // Package access lets each caller of the registry see only the agents meant for their groups and their roles, and
 // lets only a publisher change the registry, apart from the company tools a resource admin prepares. The caller is the
-// person a Keycloak token designates: the chat asks on their behalf.
+// person a token of the company's identity provider designates: the chat asks on their behalf.
 package access
 
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/agentregistry-dev/agentregistry/pkg/registry/auth"
-	"github.com/coreos/go-oidc/v3/oidc"
 )
 
-// PublisherRole is the Keycloak realm role of the services that declare, change and remove agents, and see all of
+// PublisherRole is the role of the services that declare, change and remove agents, and see all of
 // them.
 const PublisherRole = "agent-publisher"
 
-// ResourceAdminRole is the Keycloak realm role of the people who prepare the company tools.
+// ResourceAdminRole is the role of the people who prepare the company tools.
 const ResourceAdminRole = "resource-admin"
 
 // Session is the caller a valid token designates. Groups are the teams of the company the caller belongs to, Roles
@@ -34,22 +35,26 @@ func (s *Session) preparesCompanyTools() bool { return slices.Contains(s.Roles, 
 // Principal carries no permission of agentregistry's own model: the hooks of this package decide.
 func (*Session) Principal() auth.Principal { return auth.Principal{} }
 
-// Authn checks the token presented on every call: signature against Keycloak's keys, issuer, audience and expiry.
+// Authn checks the token presented on every call: signature against the keys of the identity provider, issuer, audience
+// and expiry.
 type Authn struct {
-	verifier *oidc.IDTokenVerifier
+	discovery  *discovery
+	claimNames ClaimNames
+	// A token without one of the claims is warned about once per claim: it is the sign of a wrong claim name, and
+	// also what a person in no group, or with no role, presents.
+	withoutGroups sync.Once
+	withoutRoles  sync.Once
 }
 
-// NewAuthn reads Keycloak's keys when the first token arrives, so that the registry starts without waiting for it.
-func NewAuthn(ctx context.Context, issuer, audience string) *Authn {
-	keys := oidc.NewRemoteKeySet(ctx, strings.TrimSuffix(issuer, "/")+"/protocol/openid-connect/certs")
-	return &Authn{verifier: oidc.NewVerifier(issuer, keys, &oidc.Config{ClientID: audience})}
-}
-
-type claims struct {
-	Groups      []string `json:"groups"`
-	RealmAccess struct {
-		Roles []string `json:"roles"`
-	} `json:"realm_access"`
+// NewAuthn calls the identity provider only when the first token arrives, so that the registry starts without waiting
+// for it. ctx lives as long as the registry: the keys are refreshed with it.
+func NewAuthn(ctx context.Context, issuer, audience string, claimNames ClaimNames) *Authn {
+	return &Authn{
+		discovery: &discovery{
+			ctx: ctx, issuer: issuer, audience: audience, timeout: discoveryTimeout, pause: discoveryPause,
+		},
+		claimNames: claimNames,
+	}
 }
 
 func (a *Authn) Authenticate(ctx context.Context, header func(string) string, _ url.Values) (auth.Session, error) {
@@ -57,22 +62,43 @@ func (a *Authn) Authenticate(ctx context.Context, header func(string) string, _ 
 	if !found || strings.TrimSpace(token) == "" {
 		return nil, auth.ErrUnauthenticated
 	}
-	verified, err := a.verifier.Verify(ctx, strings.TrimSpace(token))
+	verifier, err := a.discovery.tokenVerifier(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%w: token not checked: %v", auth.ErrUnauthenticated, err)
+	}
+	verified, err := verifier.Verify(ctx, strings.TrimSpace(token))
 	if err != nil {
 		return nil, fmt.Errorf("%w: token refused: %v", auth.ErrUnauthenticated, err)
 	}
-	var c claims
-	if err := verified.Claims(&c); err != nil {
-		return nil, fmt.Errorf("token claims unreadable: %w", err)
+	var claims map[string]any
+	if err := verified.Claims(&claims); err != nil {
+		return nil, fmt.Errorf("%w: token claims unreadable: %v", auth.ErrUnauthenticated, err)
 	}
-	// A person in no group, or with no role, gets no claim at all.
-	groups := c.Groups
-	if groups == nil {
-		groups = []string{}
+	session, err := a.sessionFor(claims)
+	if err != nil {
+		return nil, fmt.Errorf("%w: token refused: %v", auth.ErrUnauthenticated, err)
 	}
-	roles := c.RealmAccess.Roles
-	if roles == nil {
-		roles = []string{}
+	return session, nil
+}
+
+func (a *Authn) sessionFor(claims map[string]any) (*Session, error) {
+	groups, groupsCarried, err := namesIn(claims, a.claimNames.Groups)
+	if err != nil {
+		return nil, err
+	}
+	roles, rolesCarried, err := namesIn(claims, a.claimNames.Roles)
+	if err != nil {
+		return nil, err
+	}
+	if !groupsCarried {
+		a.withoutGroups.Do(func() {
+			slog.Warn("a valid token does not carry the groups claim: its caller is in no group", "claim", a.claimNames.Groups)
+		})
+	}
+	if !rolesCarried {
+		a.withoutRoles.Do(func() {
+			slog.Warn("a valid token does not carry the roles claim: its caller holds no role", "claim", a.claimNames.Roles)
+		})
 	}
 	return &Session{Groups: groups, Roles: roles, Publisher: slices.Contains(roles, PublisherRole)}, nil
 }

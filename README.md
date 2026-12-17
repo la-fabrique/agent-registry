@@ -1,7 +1,7 @@
 # Agent Registry
 
 The catalog that says which AI agents your company has, where they answer and who may see them. Self-hosted,
-open-source, behind your own OAuth 2.0 server.
+open-source, behind your own OpenID Connect identity provider.
 
 - **Agents.** Whoever runs an agent declares it once, with the address it answers at. Each person sees only the
   agents meant for their teams and roles.
@@ -18,8 +18,12 @@ and [Agent Factory](https://github.com/la-fabrique/agent-factory). In developmen
 docker run -p 8080:8080 \
   -e AGENT_REGISTRY_DATABASE_URL=postgres://… \
   -e AGENT_REGISTRY_OIDC_ISSUER=https://… \
+  -e AGENT_REGISTRY_OIDC_ROLES_CLAIM=roles \
   ghcr.io/la-fabrique/agent-registry/registry-api:main
 ```
+
+`AGENT_REGISTRY_OIDC_ROLES_CLAIM` names the claim the tokens list the caller's roles in: `roles` by default,
+`realm_access.roles` behind Keycloak. With a wrong name nobody holds a role, and nothing can be written.
 
 Website: [la-fabrique.github.io/agent-registry](https://la-fabrique.github.io/agent-registry/). Developer
 documentation: [docs/development.md](docs/development.md).

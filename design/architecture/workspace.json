@@ -44,9 +44,9 @@
         ]
       },
       {
-        "id": "keycloak",
-        "name": "Keycloak",
-        "description": "Identity server that authenticates people and services and issues their tokens",
+        "id": "identityProvider",
+        "name": "Identity provider",
+        "description": "OpenID Connect server that authenticates people and services and issues their tokens",
         "external": true,
         "properties": [
           {
@@ -86,7 +86,7 @@
       },
       {
         "from": "it",
-        "to": "keycloak",
+        "to": "identityProvider",
         "description": "Gets a token with the resource-admin role from",
         "technology": "OIDC"
       },
@@ -98,7 +98,7 @@
       },
       {
         "from": "agentChat",
-        "to": "keycloak",
+        "to": "identityProvider",
         "description": "Exchanges the person's token for a registry token with",
         "technology": "OAuth 2.0 token exchange"
       },
@@ -110,7 +110,7 @@
       },
       {
         "from": "agentFactory",
-        "to": "keycloak",
+        "to": "identityProvider",
         "description": "Gets a token with the agent-publisher role from",
         "technology": "OAuth 2.0 client credentials"
       },
@@ -122,7 +122,7 @@
       },
       {
         "from": "agentDeployer",
-        "to": "keycloak",
+        "to": "identityProvider",
         "description": "Gets a token with the agent-publisher role from",
         "technology": "OAuth 2.0 client credentials"
       },
@@ -134,9 +134,9 @@
       },
       {
         "from": "registryApi",
-        "to": "keycloak",
+        "to": "identityProvider",
         "description": "Checks callers' tokens, groups and roles against",
-        "technology": "OIDC, JWKS"
+        "technology": "OIDC discovery, JWKS"
       }
     ]
   },
@@ -161,7 +161,7 @@
       "steps": [
         {
           "from": "it",
-          "to": "keycloak",
+          "to": "identityProvider",
           "description": "Signs in: token with resource-admin, audience agent-registry"
         },
         {
@@ -171,7 +171,7 @@
         },
         {
           "from": "registryApi",
-          "to": "keycloak",
+          "to": "identityProvider",
           "description": "Checks the token and reads the role resource-admin"
         },
         {
@@ -242,7 +242,7 @@
         },
         {
           "from": "agentChat",
-          "to": "keycloak",
+          "to": "identityProvider",
           "description": "Exchanges Marie's token for a registry token"
         },
         {

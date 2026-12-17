@@ -1,7 +1,7 @@
 ---
 status: accepted
 date: 2026-12-12
-elements: [registryApi, keycloak, it]
+elements: [registryApi, identityProvider, it]
 supersedes: null
 superseded-by: null
 ---

@@ -44,12 +44,19 @@ func main() {
 func run(ctx context.Context) error {
 	issuer := os.Getenv("AGENT_REGISTRY_OIDC_ISSUER")
 	if issuer == "" {
-		return errors.New("AGENT_REGISTRY_OIDC_ISSUER is required: every call to the registry carries a Keycloak token")
+		return errors.New("AGENT_REGISTRY_OIDC_ISSUER is required: every call to the registry carries a token of this OpenID Connect identity provider")
 	}
 	audience := os.Getenv("AGENT_REGISTRY_OIDC_AUDIENCE")
 	if audience == "" {
 		audience = "agent-registry"
 	}
+	claimNames, err := access.ClaimNamesOf(os.Getenv("AGENT_REGISTRY_OIDC_GROUPS_CLAIM"), os.Getenv("AGENT_REGISTRY_OIDC_ROLES_CLAIM"))
+	if err != nil {
+		return fmt.Errorf("AGENT_REGISTRY_OIDC_GROUPS_CLAIM or AGENT_REGISTRY_OIDC_ROLES_CLAIM: %w", err)
+	}
+	// Wrong claim names refuse no token: they only leave every caller without group or role.
+	slog.Info("tokens are read for the caller's groups and roles",
+		"issuer", issuer, "audience", audience, "groupsClaim", claimNames.Groups, "rolesClaim", claimNames.Roles)
 	// The same database as agentregistry's: the access rules read who each agent is meant for.
 	db, err := pgxpool.New(ctx, os.Getenv("AGENT_REGISTRY_DATABASE_URL"))
 	if err != nil {
@@ -63,7 +70,7 @@ func run(ctx context.Context) error {
 	return registry.App(ctx, types.AppOptions{
 		DeploymentAdapters: map[string]types.DeploymentAdapter{externalRuntime.Type(): externalRuntime},
 		Prepares:           map[string]types.Prepare{v1alpha1.KindAgent: allOf(agentauth.Check, opening.Check, access.CheckGroups)},
-		AuthnProvider:      access.NewAuthn(ctx, issuer, audience),
+		AuthnProvider:      access.NewAuthn(ctx, issuer, audience, claimNames),
 		Authorizers:        authorizers,
 		ListFilters:        rules.ListFilters(),
 		// agentregistry migrates its own tables first; the kinds this package adds get theirs next.

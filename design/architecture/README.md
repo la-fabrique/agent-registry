@@ -15,8 +15,9 @@ person; Agent Factory and the agent deployers publish into it; the IT prepares t
 - agentregistry, embedded in our Go build and extended only through its extension points; a catalog whose `External`
   runtime runs no agent and only publishes the address it is given
   ([ADR 1](decisions/0001-agentregistry-embedded-in-our-go-build.md)).
-- Every call carries a Keycloak token; an agent is offered only to its groups
-  ([ADR 2](decisions/0002-the-agent-registry-requires-a-keycloak-token.md)) and its roles
+- Every call carries a token of the company's identity provider, any that follows OpenID Connect
+  ([ADR 8](decisions/0008-the-agent-registry-accepts-any-openid-connect-identity-provider.md)); an agent is offered only to its
+  groups ([ADR 2](decisions/0002-the-agent-registry-requires-a-keycloak-token.md)) and its roles
   ([ADR 7](decisions/0007-a-role-gives-a-right-a-group-names-a-team.md)); only `agent-publisher` changes the agents.
 - The annotations the chat reads are under `la-fabrique.github.io` and checked when an agent is applied
   ([ADR 3](decisions/0003-annotation-keys-under-la-fabrique-github-io.md),
@@ -77,6 +78,6 @@ None for now.
 | Company tool | A tool an agent may use, prepared by the IT for some teams: a `CompanyTool` of the agent registry. |
 | Requested company tool | A `CompanyTool` without a toolset, labelled with its state, waiting to be prepared by the IT. |
 | External runtime | The registry's runtime that starts nothing and publishes the address a deployment gives. |
-| Group | A team of the company, a Keycloak group: says which agents and company tools concern a person. |
-| Role | A right on the platform, a Keycloak realm role named `<entity>-<level>`; a service holds a role of its own. |
+| Group | A team of the company, a group of the identity provider: says which agents and company tools concern a person. |
+| Role | A right on the platform, a role of the identity provider named `<entity>-<level>`; a service holds a role of its own. |
 | Resource | What an agent uses and the IT prepares: a company tool, with its access. |
