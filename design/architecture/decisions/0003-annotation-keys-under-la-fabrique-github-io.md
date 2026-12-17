@@ -1,9 +1,9 @@
 ---
-status: accepted
+status: superseded
 date: 2026-12-07
 elements: [registryApi, agentChat, agentFactory]
 supersedes: null
-superseded-by: null
+superseded-by: 0009
 ---
 # 0003. Annotation keys under `la-fabrique.github.io`, checked when an agent is applied
 

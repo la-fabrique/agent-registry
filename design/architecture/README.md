@@ -20,7 +20,7 @@ person; Agent Factory and the agent deployers publish into it; the IT prepares t
   groups ([ADR 2](decisions/0002-the-agent-registry-requires-a-keycloak-token.md)) and its roles
   ([ADR 7](decisions/0007-a-role-gives-a-right-a-group-names-a-team.md)); only `agent-publisher` changes the agents.
 - The annotations the chat reads are under `la-fabrique.github.io` and checked when an agent is applied
-  ([ADR 3](decisions/0003-annotation-keys-under-la-fabrique-github-io.md),
+  ([ADR 9](decisions/0009-annotation-keys-under-la-fabrique-github-io-without-the-former-prefix.md),
   [ADR 4](decisions/0004-an-agent-declares-its-opening-message-in-the-registry.md)).
 - A company tool is a `CompanyTool` resource our package adds
   ([ADR 5](decisions/0005-a-company-tool-is-a-companytool-resource-of-the-agent-registry.md)); a requested one has no
@@ -39,7 +39,7 @@ one that concerns the registry; the others stay in their repositories.
 |---|---|---|
 | ADR 1 | ADR 6 (the registry is a catalog), ADR 18 (Go where agentregistry imposes it) | ADR 2 |
 | ADR 2 | ADR 8 | |
-| ADR 3 | ADR 11 | ADR 4 (authentication modes, former prefix refused) |
+| ADR 3, ADR 9 | ADR 11 | ADR 4 (authentication modes) |
 | ADR 4 | | ADR 12 |
 | ADR 5 | ADR 3 | |
 | ADR 6 | ADR 12 | |
