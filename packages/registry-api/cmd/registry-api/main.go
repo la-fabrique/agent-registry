@@ -50,13 +50,13 @@ func run(ctx context.Context) error {
 	if audience == "" {
 		audience = "agent-registry"
 	}
-	claimNames := access.DefaultClaimNames
-	if groups := os.Getenv("AGENT_REGISTRY_OIDC_GROUPS_CLAIM"); groups != "" {
-		claimNames.Groups = groups
+	claimNames, err := access.ClaimNamesOf(os.Getenv("AGENT_REGISTRY_OIDC_GROUPS_CLAIM"), os.Getenv("AGENT_REGISTRY_OIDC_ROLES_CLAIM"))
+	if err != nil {
+		return fmt.Errorf("AGENT_REGISTRY_OIDC_GROUPS_CLAIM or AGENT_REGISTRY_OIDC_ROLES_CLAIM: %w", err)
 	}
-	if roles := os.Getenv("AGENT_REGISTRY_OIDC_ROLES_CLAIM"); roles != "" {
-		claimNames.Roles = roles
-	}
+	// Wrong claim names refuse no token: they only leave every caller without group or role.
+	slog.Info("tokens are read for the caller's groups and roles",
+		"issuer", issuer, "audience", audience, "groupsClaim", claimNames.Groups, "rolesClaim", claimNames.Roles)
 	// The same database as agentregistry's: the access rules read who each agent is meant for.
 	db, err := pgxpool.New(ctx, os.Getenv("AGENT_REGISTRY_DATABASE_URL"))
 	if err != nil {

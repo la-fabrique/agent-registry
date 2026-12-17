@@ -65,14 +65,19 @@ Keycloak at the address the registry knows. `go test -tags=integration ./interna
 Any OpenID Connect (OAuth 2.0) identity provider works when it provides:
 
 - **discovery**: `<issuer>/.well-known/openid-configuration` gives `jwks_uri`, the address of the signing keys. The
-  registry reads it when the first token arrives, and asks again on the next call if the provider did not answer;
-- **signed tokens** (JWT) whose `iss` is the issuer and whose `aud` holds the audience, not expired;
+  registry reads it when the first token arrives. While the provider does not answer (5 s at most), or names itself
+  otherwise than the issuer (a trailing slash is enough), every call answers 401 and the registry logs the reason; it
+  asks again 5 s after a failure;
+- **signed tokens** (JWT) whose `iss` is the issuer and whose `aud` holds the audience, not expired, signed with an
+  asymmetric algorithm (RS, ES, PS or EdDSA), whatever the discovery lists for ID tokens;
 - **the groups claim**: the teams of the caller, a list of names;
 - **the roles claim**: what the caller may do, a list of names among those of the platform (`agent-publisher`,
   `resource-admin`…). Without it nobody can write.
 
 A claim is named as it appears in the token, or by a path separated by dots when it is nested
-(`access.roles`); a token without the claim gives no group, or no role.
+(`access.roles`); a name with an empty part (`access..roles`) stops the registry at start. A token without the claim
+gives no group, or no role: the registry logs the claim names at start, and warns, once per claim, when a valid token
+does not carry it. A claim holds a list of names, or a single name as a string, never split; any other shape answers 401.
 
 The development stack sets `AGENT_REGISTRY_OIDC_ROLES_CLAIM=realm_access.roles` (`compose.dev.yml`): its provider
 nests the roles.
@@ -99,8 +104,8 @@ curl -s localhost:8180/realms/agents/protocol/openid-connect/token -d grant_type
 
 Rules:
 
-- every call carries a token of the realm for the `agent-registry` audience, with the `groups` and
-  `realm_access.roles` claims (client scope `agent-registry`); otherwise 401;
+- every call carries a valid token of the realm for the `agent-registry` audience, otherwise 401; its `groups` and
+  `realm_access.roles` claims (client scope `agent-registry`) only give the caller's groups and roles;
 - an `Agent`, and the `Deployment` of an agent, are listed and read only by a member of one of the groups of
   `la-fabrique.github.io/groups` (everyone without it) who, when the agent carries `la-fabrique.github.io/roles`, holds
   one of these roles; a hidden agent answers 404;

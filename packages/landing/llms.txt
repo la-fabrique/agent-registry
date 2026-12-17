@@ -10,7 +10,7 @@ Works alone, with any client that holds a token, and well with two other open-so
 
 Limits: it runs no agent and is not a gateway; it does not know whether an agent is up; addresses are plain http for now; an API only, no web interface.
 
-Quickstart: `docker run -p 8080:8080 -e AGENT_REGISTRY_DATABASE_URL=postgres://… -e AGENT_REGISTRY_OIDC_ISSUER=https://… ghcr.io/la-fabrique/agent-registry/registry-api:main`. It needs a PostgreSQL database and the issuer of the identity provider.
+Quickstart: `docker run -p 8080:8080 -e AGENT_REGISTRY_DATABASE_URL=postgres://… -e AGENT_REGISTRY_OIDC_ISSUER=https://… -e AGENT_REGISTRY_OIDC_ROLES_CLAIM=roles ghcr.io/la-fabrique/agent-registry/registry-api:main`. It needs a PostgreSQL database, the issuer of the identity provider and the claim its tokens list the roles in (`realm_access.roles` behind Keycloak): with a wrong claim name nobody holds a role, and nothing can be written.
 
 ## Docs
 

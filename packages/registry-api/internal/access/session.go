@@ -6,14 +6,13 @@ package access
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"slices"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/agentregistry-dev/agentregistry/pkg/registry/auth"
-	"github.com/coreos/go-oidc/v3/oidc"
 )
 
 // PublisherRole is the role of the services that declare, change and remove agents, and see all of
@@ -36,53 +35,26 @@ func (s *Session) preparesCompanyTools() bool { return slices.Contains(s.Roles, 
 // Principal carries no permission of agentregistry's own model: the hooks of this package decide.
 func (*Session) Principal() auth.Principal { return auth.Principal{} }
 
-// ClaimNames says where the identity provider writes the caller's groups and roles in a token: each is the name of a
-// claim, or a path of names separated by dots when the claim is nested, such as "access.roles".
-type ClaimNames struct {
-	Groups string
-	Roles  string
-}
-
-// DefaultClaimNames are the most common names: neither claim is standard.
-var DefaultClaimNames = ClaimNames{Groups: "groups", Roles: "roles"}
-
-// discoveryTimeout bounds how long the calls wait while the identity provider does not answer.
-const discoveryTimeout = 10 * time.Second
-
 // Authn checks the token presented on every call: signature against the keys of the identity provider, issuer, audience
 // and expiry.
 type Authn struct {
-	ctx        context.Context
-	issuer     string
-	audience   string
+	discovery  *discovery
 	claimNames ClaimNames
-
-	discovery sync.Mutex
-	verifier  *oidc.IDTokenVerifier
+	// A token without one of the claims is warned about once per claim: it is the sign of a wrong claim name, and
+	// also what a person in no group, or with no role, presents.
+	withoutGroups sync.Once
+	withoutRoles  sync.Once
 }
 
 // NewAuthn calls the identity provider only when the first token arrives, so that the registry starts without waiting
 // for it. ctx lives as long as the registry: the keys are refreshed with it.
 func NewAuthn(ctx context.Context, issuer, audience string, claimNames ClaimNames) *Authn {
-	return &Authn{ctx: ctx, issuer: issuer, audience: audience, claimNames: claimNames}
-}
-
-// discovered reads where the identity provider publishes its keys (OpenID Connect discovery). A failure is not kept:
-// the next call asks again, the server may only be starting.
-func (a *Authn) discovered() (*oidc.IDTokenVerifier, error) {
-	a.discovery.Lock()
-	defer a.discovery.Unlock()
-	if a.verifier != nil {
-		return a.verifier, nil
+	return &Authn{
+		discovery: &discovery{
+			ctx: ctx, issuer: issuer, audience: audience, timeout: discoveryTimeout, pause: discoveryPause,
+		},
+		claimNames: claimNames,
 	}
-	ctx, cancel := context.WithTimeout(a.ctx, discoveryTimeout)
-	defer cancel()
-	provider, err := oidc.NewProvider(ctx, a.issuer)
-	if err != nil {
-		return nil, fmt.Errorf("discover the identity provider %s: %w", a.issuer, err)
-	}
-	a.verifier = provider.VerifierContext(a.ctx, &oidc.Config{ClientID: a.audience})
-	return a.verifier, nil
 }
 
 func (a *Authn) Authenticate(ctx context.Context, header func(string) string, _ url.Values) (auth.Session, error) {
@@ -90,7 +62,7 @@ func (a *Authn) Authenticate(ctx context.Context, header func(string) string, _ 
 	if !found || strings.TrimSpace(token) == "" {
 		return nil, auth.ErrUnauthenticated
 	}
-	verifier, err := a.discovered()
+	verifier, err := a.discovery.tokenVerifier(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%w: token not checked: %v", auth.ErrUnauthenticated, err)
 	}
@@ -100,43 +72,35 @@ func (a *Authn) Authenticate(ctx context.Context, header func(string) string, _ 
 	}
 	var claims map[string]any
 	if err := verified.Claims(&claims); err != nil {
-		return nil, fmt.Errorf("token claims unreadable: %w", err)
+		return nil, fmt.Errorf("%w: token claims unreadable: %v", auth.ErrUnauthenticated, err)
 	}
-	roles := namesIn(claims, a.claimNames.Roles)
-	return &Session{
-		Groups:    namesIn(claims, a.claimNames.Groups),
-		Roles:     roles,
-		Publisher: slices.Contains(roles, PublisherRole),
-	}, nil
+	session, err := a.sessionFor(claims)
+	if err != nil {
+		return nil, fmt.Errorf("%w: token refused: %v", auth.ErrUnauthenticated, err)
+	}
+	return session, nil
 }
 
-// namesIn is the list of names a claim holds, empty when the token does not carry it: a person in no group, or with
-// no role, gets no claim at all. The whole name is tried first, since a claim may be named by a URL, dots included.
-func namesIn(claims map[string]any, claim string) []string {
-	value, found := claims[claim]
-	if !found {
-		value = valueAt(claims, strings.Split(claim, "."))
+func (a *Authn) sessionFor(claims map[string]any) (*Session, error) {
+	groups, groupsCarried, err := namesIn(claims, a.claimNames.Groups)
+	if err != nil {
+		return nil, err
 	}
-	names := []string{}
-	list, _ := value.([]any)
-	for _, item := range list {
-		if name, isName := item.(string); isName {
-			names = append(names, name)
-		}
+	roles, rolesCarried, err := namesIn(claims, a.claimNames.Roles)
+	if err != nil {
+		return nil, err
 	}
-	return names
-}
-
-func valueAt(claims map[string]any, path []string) any {
-	var value any = claims
-	for _, name := range path {
-		object, isObject := value.(map[string]any)
-		if !isObject {
-			return nil
-		}
-		value = object[name]
+	if !groupsCarried {
+		a.withoutGroups.Do(func() {
+			slog.Warn("a valid token does not carry the groups claim: its caller is in no group", "claim", a.claimNames.Groups)
+		})
 	}
-	return value
+	if !rolesCarried {
+		a.withoutRoles.Do(func() {
+			slog.Warn("a valid token does not carry the roles claim: its caller holds no role", "claim", a.claimNames.Roles)
+		})
+	}
+	return &Session{Groups: groups, Roles: roles, Publisher: slices.Contains(roles, PublisherRole)}, nil
 }
 
 // sessionOf is nil for a call that carries no session of this package.

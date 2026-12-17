@@ -278,7 +278,8 @@ spec:
                     <div>
                         <p class="eyebrow">Quickstart</p>
                         <h2>Run the image</h2>
-                        <p class="lead">Give it a PostgreSQL database and the issuer of your OpenID Connect identity provider. The API
+                        <p class="lead">Give it a PostgreSQL database, the issuer of your OpenID Connect identity provider and the
+                            claim its tokens list the roles in (<code>realm_access.roles</code> behind Keycloak). The API
                             answers on port 8080.</p>
                         <p class="muted small">Everything else is in the
                         <a href="https://github.com/la-fabrique/agent-registry/blob/main/docs/development.md">developer guide</a>.</p>
@@ -288,6 +289,7 @@ spec:
 <pre><code>docker run -p 8080:8080 \
   -e AGENT_REGISTRY_DATABASE_URL=postgres://… \
   -e AGENT_REGISTRY_OIDC_ISSUER=https://… \
+  -e AGENT_REGISTRY_OIDC_ROLES_CLAIM=roles \
   ghcr.io/la-fabrique/agent-registry/registry-api:main</code></pre>
                     </figure>
                 </div>

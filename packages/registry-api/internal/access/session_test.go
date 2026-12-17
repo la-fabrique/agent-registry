@@ -1,16 +1,19 @@
 package access
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -26,6 +29,10 @@ type identityProvider struct {
 	signer      jose.Signer
 	down        atomic.Bool
 	discoveries atomic.Int32
+	// advertised are the signing algorithms of the discovery document.
+	advertised []string
+	// hanging, when set, makes the discovery wait until the registry gives up.
+	hanging atomic.Bool
 }
 
 func newIdentityProvider(t *testing.T) *identityProvider {
@@ -41,18 +48,22 @@ func newIdentityProvider(t *testing.T) *identityProvider {
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := &identityProvider{signer: signer}
+	provider := &identityProvider{signer: signer, advertised: []string{"RS256"}}
 	mux := http.NewServeMux()
-	mux.HandleFunc("/.well-known/openid-configuration", func(w http.ResponseWriter, _ *http.Request) {
-		server.discoveries.Add(1)
-		if server.down.Load() {
+	mux.HandleFunc("/.well-known/openid-configuration", func(w http.ResponseWriter, r *http.Request) {
+		provider.discoveries.Add(1)
+		if provider.hanging.Load() {
+			<-r.Context().Done()
+			return
+		}
+		if provider.down.Load() {
 			http.Error(w, "unavailable", http.StatusServiceUnavailable)
 			return
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{
-			"issuer":                                server.URL,
-			"jwks_uri":                              server.URL + "/keys",
-			"id_token_signing_alg_values_supported": []string{"RS256"},
+			"issuer":                                provider.URL,
+			"jwks_uri":                              provider.URL + "/keys",
+			"id_token_signing_alg_values_supported": provider.advertised,
 		})
 	})
 	mux.HandleFunc("/keys", func(w http.ResponseWriter, _ *http.Request) {
@@ -60,21 +71,21 @@ func newIdentityProvider(t *testing.T) *identityProvider {
 			{Key: key.Public(), KeyID: "key-1", Algorithm: "RS256", Use: "sig"},
 		}})
 	})
-	server.Server = httptest.NewServer(mux)
-	t.Cleanup(server.Close)
-	return server
+	provider.Server = httptest.NewServer(mux)
+	t.Cleanup(provider.Close)
+	return provider
 }
 
-// token is signed by the server for the audience "agent-registry", with the given claims added.
-func (s *identityProvider) token(t *testing.T, claims map[string]any) string {
+// token is signed by the identity provider for the audience "agent-registry", with the given claims added.
+func (p *identityProvider) token(t *testing.T, claims map[string]any) string {
 	t.Helper()
-	all := map[string]any{"iss": s.URL, "aud": "agent-registry", "sub": "jean", "exp": time.Now().Add(time.Hour).Unix()}
+	all := map[string]any{"iss": p.URL, "aud": "agent-registry", "sub": "jean", "exp": time.Now().Add(time.Hour).Unix()}
 	maps.Copy(all, claims)
 	payload, err := json.Marshal(all)
 	if err != nil {
 		t.Fatal(err)
 	}
-	signed, err := s.signer.Sign(payload)
+	signed, err := p.signer.Sign(payload)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,20 +97,24 @@ func (s *identityProvider) token(t *testing.T, claims map[string]any) string {
 }
 
 func authenticate(a *Authn, token string) (*Session, error) {
-	session, err := a.Authenticate(context.Background(), func(string) string { return "Bearer " + token }, url.Values{})
+	return authenticateWithin(context.Background(), a, token)
+}
+
+func authenticateWithin(ctx context.Context, a *Authn, token string) (*Session, error) {
+	session, err := a.Authenticate(ctx, func(string) string { return "Bearer " + token }, url.Values{})
 	if err != nil {
 		return nil, err
 	}
 	return session.(*Session), nil
 }
 
-func TestAuthnAcceptsTheTokensOfAnyOpenIDConnectServer(t *testing.T) {
-	server := newIdentityProvider(t)
-	authn := NewAuthn(context.Background(), server.URL, "agent-registry", ClaimNames{
+func TestAuthnAcceptsTheTokensOfAnyOpenIDConnectIdentityProvider(t *testing.T) {
+	provider := newIdentityProvider(t)
+	authn := NewAuthn(context.Background(), provider.URL, "agent-registry", ClaimNames{
 		Groups: "teams", Roles: "https://login.example.com/roles",
 	})
 
-	session, err := authenticate(authn, server.token(t, map[string]any{
+	session, err := authenticate(authn, provider.token(t, map[string]any{
 		"teams":                           []string{"it"},
 		"https://login.example.com/roles": []string{ResourceAdminRole, PublisherRole},
 	}))
@@ -115,10 +130,10 @@ func TestAuthnAcceptsTheTokensOfAnyOpenIDConnectServer(t *testing.T) {
 }
 
 func TestAuthnReadsAClaimNestedInAnother(t *testing.T) {
-	server := newIdentityProvider(t)
-	authn := NewAuthn(context.Background(), server.URL, "agent-registry", ClaimNames{Groups: "groups", Roles: "access.roles"})
+	provider := newIdentityProvider(t)
+	authn := NewAuthn(context.Background(), provider.URL, "agent-registry", ClaimNames{Groups: "groups", Roles: "access.roles"})
 
-	session, err := authenticate(authn, server.token(t, map[string]any{
+	session, err := authenticate(authn, provider.token(t, map[string]any{
 		"groups": []string{"human-resources"},
 		"access": map[string]any{"roles": []string{PublisherRole}},
 	}))
@@ -131,11 +146,11 @@ func TestAuthnReadsAClaimNestedInAnother(t *testing.T) {
 }
 
 func TestAuthnGivesNoGroupNorRoleToATokenWithoutTheClaims(t *testing.T) {
-	server := newIdentityProvider(t)
-	authn := NewAuthn(context.Background(), server.URL, "agent-registry", ClaimNames{Groups: "groups", Roles: "access.roles"})
+	provider := newIdentityProvider(t)
+	authn := NewAuthn(context.Background(), provider.URL, "agent-registry", ClaimNames{Groups: "groups", Roles: "access.roles"})
 
 	// access is not an object here: the path stops, the token stays valid.
-	session, err := authenticate(authn, server.token(t, map[string]any{"access": "none"}))
+	session, err := authenticate(authn, provider.token(t, map[string]any{"access": "none"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,16 +159,16 @@ func TestAuthnGivesNoGroupNorRoleToATokenWithoutTheClaims(t *testing.T) {
 	}
 }
 
-func TestAuthnRefusesATokenTheServerDidNotIssueForTheRegistry(t *testing.T) {
-	server := newIdentityProvider(t)
+func TestAuthnRefusesATokenTheIdentityProviderDidNotIssueForTheRegistry(t *testing.T) {
+	provider := newIdentityProvider(t)
 	other := newIdentityProvider(t)
-	authn := NewAuthn(context.Background(), server.URL, "agent-registry", DefaultClaimNames)
+	authn := NewAuthn(context.Background(), provider.URL, "agent-registry", DefaultClaimNames)
 
 	for name, token := range map[string]string{
-		"another audience": server.token(t, map[string]any{"aud": "another"}),
-		"expired":          server.token(t, map[string]any{"exp": time.Now().Add(-time.Hour).Unix()}),
+		"another audience": provider.token(t, map[string]any{"aud": "another"}),
+		"expired":          provider.token(t, map[string]any{"exp": time.Now().Add(-time.Hour).Unix()}),
 		"another issuer":   other.token(t, nil),
-		"another key":      other.token(t, map[string]any{"iss": server.URL}),
+		"another key":      other.token(t, map[string]any{"iss": provider.URL}),
 	} {
 		if _, err := authenticate(authn, token); !errors.Is(err, auth.ErrUnauthenticated) {
 			t.Errorf("%s: got %v, want unauthenticated", name, err)
@@ -161,25 +176,78 @@ func TestAuthnRefusesATokenTheServerDidNotIssueForTheRegistry(t *testing.T) {
 	}
 }
 
-func TestAuthnAsksTheServerAgainAfterAFailedDiscovery(t *testing.T) {
-	server := newIdentityProvider(t)
-	server.down.Store(true)
-	authn := NewAuthn(context.Background(), server.URL, "agent-registry", DefaultClaimNames)
-	if server.discoveries.Load() != 0 {
-		t.Fatal("the registry must start without calling the identity provider")
-	}
+func TestAuthnAcceptsATokenSignedWithAnAlgorithmTheDiscoveryDoesNotList(t *testing.T) {
+	provider := newIdentityProvider(t)
+	// The discovery lists the algorithms of ID tokens only; this provider signs its access tokens with RS256.
+	provider.advertised = []string{"ES256"}
+	authn := NewAuthn(context.Background(), provider.URL, "agent-registry", DefaultClaimNames)
 
-	if _, err := authenticate(authn, server.token(t, nil)); !errors.Is(err, auth.ErrUnauthenticated) {
-		t.Fatalf("server down: got %v, want unauthenticated", err)
+	if _, err := authenticate(authn, provider.token(t, nil)); err != nil {
+		t.Fatalf("token refused: %v", err)
 	}
-	server.down.Store(false)
-	if _, err := authenticate(authn, server.token(t, nil)); err != nil {
-		t.Fatalf("server back: %v", err)
-	}
-	if _, err := authenticate(authn, server.token(t, nil)); err != nil {
+}
+
+func TestAuthnRefusesATokenSignedWithASharedSecret(t *testing.T) {
+	provider := newIdentityProvider(t)
+	provider.advertised = []string{"HS256"}
+	authn := NewAuthn(context.Background(), provider.URL, "agent-registry", DefaultClaimNames)
+	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.HS256, Key: []byte("a secret of thirty-two bytes long")}, nil)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if got := server.discoveries.Load(); got != 2 {
-		t.Errorf("discovery asked %d times, want 2: once failed, once kept", got)
+	provider.signer = signer
+
+	if _, err := authenticate(authn, provider.token(t, nil)); !errors.Is(err, auth.ErrUnauthenticated) {
+		t.Errorf("got %v, want unauthenticated", err)
+	}
+}
+
+func TestAuthnReadsASingleNameWrittenAsAString(t *testing.T) {
+	provider := newIdentityProvider(t)
+	authn := NewAuthn(context.Background(), provider.URL, "agent-registry", DefaultClaimNames)
+
+	session, err := authenticate(authn, provider.token(t, map[string]any{"groups": "Human Resources", "roles": PublisherRole}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(session.Groups, []string{"Human Resources"}) || !session.Publisher {
+		t.Errorf("groups %v, roles %v", session.Groups, session.Roles)
+	}
+}
+
+func TestAuthnRefusesATokenWhoseRolesAreNotAListOfNames(t *testing.T) {
+	provider := newIdentityProvider(t)
+	authn := NewAuthn(context.Background(), provider.URL, "agent-registry", DefaultClaimNames)
+
+	_, err := authenticate(authn, provider.token(t, map[string]any{"roles": []any{map[string]any{"name": PublisherRole}}}))
+	if !errors.Is(err, auth.ErrUnauthenticated) || !strings.Contains(err.Error(), "claim roles lists an object") {
+		t.Errorf("got %v, want unauthenticated, naming the claim and its shape", err)
+	}
+}
+
+func TestAuthnWarnsOnceAboutATokenWithoutTheRolesClaim(t *testing.T) {
+	var logged bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	provider := newIdentityProvider(t)
+	// The roles are where another identity provider writes them: the default name finds none.
+	authn := NewAuthn(context.Background(), provider.URL, "agent-registry", DefaultClaimNames)
+	token := provider.token(t, map[string]any{
+		"groups":       []string{"human-resources"},
+		"realm_access": map[string]any{"roles": []string{PublisherRole}},
+	})
+
+	for range 2 {
+		if session, err := authenticate(authn, token); err != nil || session.Publisher {
+			t.Fatalf("got publisher %v, error %v: want a token accepted without role", session != nil && session.Publisher, err)
+		}
+	}
+
+	if warnings := strings.Count(logged.String(), "does not carry the roles claim"); warnings != 1 {
+		t.Errorf("%d warnings about the roles claim, want 1:\n%s", warnings, logged.String())
+	}
+	if !strings.Contains(logged.String(), "claim=roles") || strings.Contains(logged.String(), "groups claim") {
+		t.Errorf("want the roles claim named and no warning about the groups:\n%s", logged.String())
 	}
 }
