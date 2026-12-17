@@ -19,7 +19,7 @@ In `packages/registry-api`:
 |---|---|
 | `cmd/registry-api/main.go` | starts agentregistry with our extensions (`registry.App`, `types.AppOptions`); `registry-api healthcheck <host:port>` is the container healthcheck (the image has no shell) |
 | `internal/access` | OpenID Connect authentication, per-kind authorizers, list filters by group and role, normalisation of the `groups` and `roles` annotations |
-| `internal/agentauth` | checks `la-fabrique.github.io/auth` and `audience`; refuses the former `ai-build.dev/` prefix |
+| `internal/agentauth` | checks `la-fabrique.github.io/auth` and `audience` |
 | `internal/opening` | checks `la-fabrique.github.io/opening-message` |
 | `internal/companytool` | the `CompanyTool` kind, its table `fabrique.company_tools` (migrations embedded) and its routes |
 | `internal/external` | the `External` runtime: runs nothing, publishes the address a deployment gives |
@@ -128,7 +128,6 @@ first; the answer is 200 even when the document is refused, see `results[].statu
 | `la-fabrique.github.io/auth` | `static` (token kept in the vault by whoever runs the agent) or `oidc` |
 | `la-fabrique.github.io/audience` | required with `auth: oidc`, refused otherwise |
 | `la-fabrique.github.io/opening-message` | the message the chat sends to open a conversation; empty is refused |
-| `ai-build.dev/*` | the former prefix: refused, with the key to use instead |
 
 Other annotations (`published-by`, `person-audience`…) are stored as they are and read by the callers.
 

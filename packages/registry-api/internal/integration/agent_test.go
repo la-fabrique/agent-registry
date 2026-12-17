@@ -96,7 +96,6 @@ func TestAnAgentDeclaredWrongIsRefused(t *testing.T) {
 		{"an unknown authentication mode", map[string]string{"auth": "basic"}, "must be oidc or static"},
 		{"oidc without an audience", map[string]string{"auth": "oidc"}, "requires la-fabrique.github.io/audience"},
 		{"an audience without oidc", map[string]string{"auth": "static", "audience": "leave"}, "only allowed with"},
-		{"the former annotation prefix", map[string]string{"ai-build.dev/auth": "static"}, "is no longer read"},
 		{"an empty opening message", map[string]string{"opening-message": " "}, "must not be empty"},
 		{"groups naming no group", map[string]string{"groups": " , "}, "must name at least one group"},
 		{"roles naming no role", map[string]string{"roles": ","}, "must name at least one role"},
